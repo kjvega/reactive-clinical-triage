@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: triage-service
+
+server:
+  port: 8081
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,r2dbc
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+logging:
+  structured:
+    format:
+      console: ecs
