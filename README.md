@@ -4,7 +4,7 @@ Backend de triaje para urgencias con un asistente clínico basado en protocolos.
 
 > **Estado:** en desarrollo. Ya se pueden registrar pacientes, cambiar su estado y publicar los
 > eventos en Kafka. También se escalan los pacientes que esperan demasiado y se
-> alerta al equipo médico. Faltan el reporte, la consulta de protocolos con IA y el despliegue en Azure.
+> alerta al equipo médico. Faltan el reporte y la consulta de protocolos con IA.
 
 ## Ejecutar en local
 
@@ -91,6 +91,30 @@ docker compose logs -f alert-webhook
 `GET /asistente/estado-urgencias` devuelve cuántos pacientes activos hay por nivel. El asistente lo calcula
 con los eventos de Kafka y lo guarda en Redis, sin llamar a Triage. Si Redis pierde sus datos, basta con
 reiniciar el asistente: vuelve a leer todos los eventos y reconstruye la vista.
+
+## Despliegue en Azure
+
+URL pública: <https://vidacruzleagrmx6kqjk6.westus2.cloudapp.azure.com>
+
+`infra/main.bicep` define el clúster AKS y el registro de imágenes; `infra/k8s` contiene los manifests.
+Cada microservicio tiene su propio Deployment, Service y probes. Caddy es la única entrada pública y
+gestiona el certificado HTTPS. Con `az login` hecho y Docker en marcha:
+
+```bash
+./infra/deploy.sh
+```
+
+El script se puede repetir: actualiza la versión y conserva los datos y las claves. Genera las claves de
+API la primera vez y las guarda como secretos de Kubernetes. Para leer la de Triage:
+
+```bash
+export KUBECONFIG=~/.kube/vidacruz-aks
+kubectl get secret triage-secrets -o jsonpath='{.data.TRIAGE_API_KEY}' | base64 -d
+```
+
+La del asistente es `ASSISTANT_API_KEY`, en `assistant-secrets`. PostgreSQL, Kafka y Redis se ejecutan en
+el clúster con una sola réplica para reducir el coste; en producción convendría usar servicios
+gestionados. Para borrarlo todo y dejar de pagar: `az group delete --name vidacruz-rg`.
 
 ## Eventos
 
