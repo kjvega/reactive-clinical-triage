@@ -1,0 +1,6 @@
+# Dirección sin servidor: las pruebas con base de datos la reemplazan por la de su contenedor.
+DB_HOST: localhost
+DB_PORT: 1
+DB_NAME: pruebas
+DB_USER: pruebas
+DB_PASSWORD: pruebas
