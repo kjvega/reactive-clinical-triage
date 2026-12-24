@@ -8,7 +8,7 @@ spring:
     pool:
       max-size: 10
       max-acquire-time: 3s
-  # Flyway usa JDBC, pero solo migra durante el arranque, antes de aceptar tráfico.
+  # Flyway uses JDBC, but it only migrates at startup, before accepting traffic.
   flyway:
     url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
     user: ${DB_USER}
@@ -28,9 +28,9 @@ spring:
         linger.ms: 0
   jackson:
     deserialization:
-      # Un estado debe llegar por su nombre, no por su posición en la lista.
+      # A status must arrive by name, not by its position in the enum.
       fail-on-numbers-for-enums: true
-      # Evita que un valor clínico como 89.9 se trunque a 89 sin avisar.
+      # Prevents a clinical value such as 89.9 from being silently truncated to 89.
       accept-float-as-int: false
 
 server:
@@ -39,10 +39,10 @@ server:
 triage:
   api-key: ${TRIAGE_API_KEY}
   outbox:
-    intervalo: 500ms
-    tamano-lote: 100
+    interval: 500ms
+    batch-size: 100
   topic:
-    particiones: 3
+    partitions: 3
     replicas: 1
   sla:
     CRITICO: ${SLA_CRITICO:5m}

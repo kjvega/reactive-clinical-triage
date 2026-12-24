@@ -1,13 +1,13 @@
 name: vidacruz
 
-# Los valores por defecto solo sirven para desarrollo local: la infraestructura no publica puertos.
+# Default credentials are for local development only: the infrastructure publishes no ports.
 services:
   postgres:
     image: pgvector/pgvector:0.8.7-pg17
     environment:
       POSTGRES_DB: triage
       POSTGRES_USER: triage
-      POSTGRES_PASSWORD: ${TRIAGE_DB_PASSWORD:-solo-desarrollo-local}
+      POSTGRES_PASSWORD: ${TRIAGE_DB_PASSWORD:-local-development-only}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -54,14 +54,14 @@ services:
     build:
       context: .
       args:
-        SERVICIO: triage-service
+        SERVICE: triage-service
     environment:
       DB_HOST: postgres
       DB_NAME: triage
       DB_USER: triage
-      DB_PASSWORD: ${TRIAGE_DB_PASSWORD:-solo-desarrollo-local}
+      DB_PASSWORD: ${TRIAGE_DB_PASSWORD:-local-development-only}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      TRIAGE_API_KEY: ${TRIAGE_API_KEY:-solo-desarrollo-local}
+      TRIAGE_API_KEY: ${TRIAGE_API_KEY:-local-development-only}
       SLA_CRITICO: ${SLA_CRITICO:-5m}
       SLA_URGENTE: ${SLA_URGENTE:-10m}
       SLA_URGENTE_2: ${SLA_URGENTE_2:-30m}
@@ -78,11 +78,11 @@ services:
       timeout: 3s
       retries: 20
 
-  asistente-service:
+  assistant-service:
     build:
       context: .
       args:
-        SERVICIO: asistente-service
+        SERVICE: assistant-service
     environment:
       SPRING_DATA_REDIS_HOST: redis
     ports:

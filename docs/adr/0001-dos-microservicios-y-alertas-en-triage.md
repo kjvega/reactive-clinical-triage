@@ -13,7 +13,7 @@ Además, el equipo médico debe recibir una alerta cuando un paciente supera su 
 
 ## Decisión
 
-1. Habrá dos microservicios en un monorepo: `triage-service` y `asistente-service`. Cada uno tiene
+1. Habrá dos microservicios en un monorepo: `triage-service` y `assistant-service`. Cada uno tiene
    sus datos y se despliega por separado.
 2. Se integran solo mediante el topic `triaje.eventos`. No comparten una librería de modelos: el
    contrato es el mensaje documentado.

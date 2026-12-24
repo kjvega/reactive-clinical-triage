@@ -1,12 +1,13 @@
-# Direcciones sin servidor: las pruebas de integración las reemplazan por las de sus contenedores.
+# Addresses without a server: integration tests replace them with their containers.
 DB_HOST: localhost
 DB_PORT: 1
-DB_NAME: pruebas
-DB_USER: pruebas
-DB_PASSWORD: pruebas
+DB_NAME: test
+DB_USER: test
+DB_PASSWORD: test
 KAFKA_BOOTSTRAP_SERVERS: localhost:1
-TRIAGE_API_KEY: clave-solo-para-pruebas
+TRIAGE_API_KEY: test-only-api-key
 
 triage:
-  # Cada prueba decide cuándo ejecutar las tareas.
-  tareas-programadas: false
+  scheduling:
+    # Each test decides when to run the tasks.
+    enabled: false

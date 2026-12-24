@@ -26,7 +26,7 @@ por defecto solo sirven en local; para cambiarlas, copia `.env.example` como `.e
 ## Autenticación
 
 Todas las rutas de Triage, salvo las de salud, exigen la cabecera `X-API-Key`. Su valor se define en
-`TRIAGE_API_KEY`, con al menos 16 caracteres. En local, por defecto es `solo-desarrollo-local`.
+`TRIAGE_API_KEY`, con al menos 16 caracteres. En local, por defecto es `local-development-only`.
 
 Se eligió una API key porque los clientes son sistemas internos, no personas que inician sesión. Si se
 necesita saber qué usuario hizo cada cambio, habrá que pasar a JWT.
@@ -35,7 +35,7 @@ necesita saber qué usuario hizo cada cambio, habrá que pasar a JWT.
 
 ```bash
 curl -X POST http://localhost:8081/triage/pacientes \
-  -H "X-API-Key: solo-desarrollo-local" -H "Content-Type: application/json" \
+  -H "X-API-Key: local-development-only" -H "Content-Type: application/json" \
   -d '{"nombreCompleto":"Ana Ruiz","edad":54,"frecuenciaCardiaca":130,"presionSistolica":180,
        "presionDiastolica":110,"spo2":97,"temperatura":36.8,"dolor":8,"gcs":15,
        "quejaPrincipal":"Dolor en el pecho"}'
@@ -88,9 +88,15 @@ Requisitos: JDK 21 y Docker en ejecución.
 
 ```text
 triage-service/      Registro, clasificación, SLA y alertas
-asistente-service/   Consulta de protocolos y estado de urgencias
+assistant-service/   Consulta de protocolos y estado de urgencias
 docs/adr/            Decisiones de arquitectura
 ```
+
+## Convención de idioma
+
+El código, la base de datos y la configuración están en inglés. El contrato público está en español:
+rutas, campos JSON, estados, niveles, eventos y mensajes al usuario. Los objetos que representan ese
+contrato (`*Request`, `*Response` y `EventMessage`) conservan los nombres en español.
 
 ## Salud
 
