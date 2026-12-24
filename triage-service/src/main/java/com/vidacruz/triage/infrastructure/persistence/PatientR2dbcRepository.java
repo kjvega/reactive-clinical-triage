@@ -9,6 +9,7 @@ import com.vidacruz.triage.domain.VitalSigns;
 import io.r2dbc.spi.Readable;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
@@ -33,6 +34,18 @@ class PatientR2dbcRepository implements PatientRepository {
     private static final String UPDATE_STATUS = """
             UPDATE patients SET status = :status, status_since = :statusSince, version = :version
             WHERE id = :id
+            """;
+
+    /** Skips locked rows: whoever holds the lock is already escalating that patient or changing its status. */
+    private static final String ESCALATE_OVERDUE = """
+            UPDATE patients SET escalated = true, version = version + 1
+            WHERE id IN (
+                SELECT id FROM patients
+                WHERE status = 'REGISTRADO' AND NOT escalated AND sla_due_at < :now
+                ORDER BY sla_due_at
+                LIMIT :limit
+                FOR UPDATE SKIP LOCKED)
+            RETURNING *
             """;
 
     private final DatabaseClient database;
@@ -85,6 +98,16 @@ class PatientR2dbcRepository implements PatientRepository {
                 .bind("statusSince", patient.statusSince())
                 .bind("version", patient.version())
                 .then();
+    }
+
+    @Override
+    public Mono<List<Patient>> escalateOverdue(Instant now, int limit) {
+        return database.sql(ESCALATE_OVERDUE)
+                .bind("now", now)
+                .bind("limit", limit)
+                .map(PatientR2dbcRepository::toPatient)
+                .all()
+                .collectList();
     }
 
     private Mono<Patient> query(String sql, UUID id) {

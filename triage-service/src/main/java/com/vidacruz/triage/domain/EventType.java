@@ -5,7 +5,8 @@ import java.util.Locale;
 public enum EventType {
     PACIENTE_REGISTRADO,
     PACIENTE_EN_CONSULTA,
-    PACIENTE_ALTA;
+    PACIENTE_ALTA,
+    PACIENTE_ESCALADO;
 
     static EventType onEntering(PatientStatus status) {
         return switch (status) {

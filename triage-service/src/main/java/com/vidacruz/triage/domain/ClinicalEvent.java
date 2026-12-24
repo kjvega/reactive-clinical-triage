@@ -23,6 +23,19 @@ public record ClinicalEvent(
         return statusEntry(current, Optional.of(previous.status()));
     }
 
+    /** Escalating sets a flag: the patient keeps waiting in the same status. */
+    public static ClinicalEvent escalation(Patient patient, Instant occurredAt) {
+        return new ClinicalEvent(
+                UUID.randomUUID(),
+                EventType.PACIENTE_ESCALADO,
+                patient.id(),
+                patient.version(),
+                patient.level(),
+                Optional.of(patient.status()),
+                patient.status(),
+                occurredAt);
+    }
+
     private static ClinicalEvent statusEntry(Patient patient, Optional<PatientStatus> previousStatus) {
         return new ClinicalEvent(
                 UUID.randomUUID(),

@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.vidacruz.triage.KafkaTestConfig;
 import com.vidacruz.triage.PostgresTestConfig;
 import com.vidacruz.triage.application.PatientService;
 import com.vidacruz.triage.domain.IntakeData;
@@ -29,32 +30,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.testcontainers.kafka.KafkaContainer;
 import reactor.core.publisher.Mono;
 
-@Import(PostgresTestConfig.class)
-@SpringBootTest(properties = {
-        "triage.outbox.batch-size=2",
-        "spring.kafka.consumer.auto-offset-reset=earliest"})
+@Import({PostgresTestConfig.class, KafkaTestConfig.class})
+@SpringBootTest(properties = "triage.outbox.batch-size=2")
 class OutboxPublisherIT {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class KafkaTestConfig {
-
-        @Bean
-        @ServiceConnection
-        KafkaContainer kafkaContainer() {
-            return new KafkaContainer("apache/kafka:3.9.2");
-        }
-    }
 
     @Autowired
     private OutboxPublisher publisher;
