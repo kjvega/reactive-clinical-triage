@@ -2,6 +2,7 @@ package com.vidacruz.assistant.config;
 
 import com.vidacruz.assistant.protocols.LlmUnavailableException;
 import com.vidacruz.assistant.protocols.UnverifiableAnswerException;
+import io.lettuce.core.RedisException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,8 +45,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 "No se pudo verificar la respuesta con los protocolos; consulte el protocolo directamente");
     }
 
-    @ExceptionHandler
-    ResponseEntity<ProblemDetail> storageUnavailable(DataAccessException error) {
+    /** Spring does not translate the errors of a Redis connection that was already open. */
+    @ExceptionHandler({DataAccessException.class, RedisException.class})
+    ResponseEntity<ProblemDetail> storageUnavailable(Exception error) {
         log.error("Could not read from storage", error);
         return unavailable("DATOS_NO_DISPONIBLES",
                 "El servicio no está disponible en este momento; intente de nuevo");

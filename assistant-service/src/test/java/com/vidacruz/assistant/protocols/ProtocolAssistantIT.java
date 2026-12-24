@@ -203,9 +203,23 @@ class ProtocolAssistantIT {
 
         GEMINI.reset();
         indexer.indexPending().block();
-        assertThat(database.sql("SELECT count(*) FROM protocol_sections").mapValue(Long.class).one().block())
-                .isEqualTo(7);
+        assertThat(countSections()).isEqualTo(7);
         assertThat(indexer.isComplete()).isTrue();
+    }
+
+    @Test
+    void stopsIndexingWhenTheSchedulerRepeatsACompleteCycle() {
+        ReflectionTestUtils.setField(indexer, "complete", false);
+        var cycle = indexer.indexPending();
+        cycle.block();
+        database.sql("DELETE FROM protocol_sections WHERE protocol = 'PROTO-003'").then().block();
+
+        cycle.block();
+
+        assertThat(countSections()).as("does not look for missing sections again").isEqualTo(5);
+        ReflectionTestUtils.setField(indexer, "complete", false);
+        indexer.indexPending().block();
+        assertThat(countSections()).isEqualTo(7);
     }
 
     @Test
@@ -222,6 +236,10 @@ class ProtocolAssistantIT {
         ask(" ").expectStatus().isBadRequest()
                 .expectBody().jsonPath("$.errores[0].campo").isEqualTo("pregunta");
         ask("a".repeat(501)).expectStatus().isBadRequest();
+    }
+
+    private long countSections() {
+        return database.sql("SELECT count(*) FROM protocol_sections").mapValue(Long.class).one().block();
     }
 
     private ResponseSpec ask(String question) {

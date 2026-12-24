@@ -44,9 +44,11 @@ class ProtocolIndexer {
 
     @Scheduled(fixedDelayString = "${assistant.indexing.retry-interval}")
     Mono<Void> indexPending() {
-        if (complete) {
-            return Mono.empty();
-        }
+        // Spring calls this method once and subscribes to its result in every cycle.
+        return Mono.defer(() -> complete ? Mono.empty() : indexMissingSections());
+    }
+
+    private Mono<Void> indexMissingSections() {
         return repository.fingerprints()
                 .flatMapMany(indexed -> Flux.fromIterable(sectionsByFingerprint.entrySet())
                         .filter(entry -> !indexed.contains(entry.getKey())))

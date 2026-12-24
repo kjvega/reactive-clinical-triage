@@ -89,6 +89,21 @@ class EmergencyViewIT {
     }
 
     @Test
+    void reportsThatTheViewIsUnavailableWhenRedisStopsResponding() {
+        assertThat(activeCritical()).isZero();
+        var docker = REDIS.getDockerClient();
+        docker.pauseContainerCmd(REDIS.getContainerId()).exec();
+        try {
+            client.mutate().responseTimeout(Duration.ofSeconds(15)).build()
+                    .get().uri("/asistente/estado-urgencias").exchange()
+                    .expectStatus().isEqualTo(503)
+                    .expectBody().jsonPath("$.codigo").isEqualTo("DATOS_NO_DISPONIBLES");
+        } finally {
+            docker.unpauseContainerCmd(REDIS.getContainerId()).exec();
+        }
+    }
+
+    @Test
     void ignoresRepeatedAndLateEvents() {
         var id = UUID.randomUUID();
         apply(id, 1, TriageLevel.CRITICO, "REGISTRADO");

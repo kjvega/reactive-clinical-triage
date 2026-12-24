@@ -1,6 +1,9 @@
 spring:
   application:
     name: triage-service
+  autoconfigure:
+    # Creates a user with a generated password, but the only credential here is the API key.
+    exclude: org.springframework.boot.autoconfigure.security.reactive.ReactiveUserDetailsServiceAutoConfiguration
   reactor:
     # Copies the correlation id from the Reactor context to the logs.
     context-propagation: auto

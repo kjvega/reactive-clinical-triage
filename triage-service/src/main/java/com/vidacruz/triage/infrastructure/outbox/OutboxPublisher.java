@@ -44,10 +44,13 @@ class OutboxPublisher {
         this.batchSize = batchSize;
     }
 
-    /** {@code fixedDelay} waits for the previous cycle, so a process never runs two at once. */
+    /**
+     * {@code fixedDelay} waits for the previous cycle, so a process never runs two at once. Spring calls this
+     * method once and subscribes to its result in every cycle, so the state must be read on subscription.
+     */
     @Scheduled(fixedDelayString = "${triage.outbox.interval}")
     Mono<Void> publishPending() {
-        return prepareTopic()
+        return Mono.defer(this::prepareTopic)
                 .then(Mono.defer(this::publishBatch))
                 .onErrorResume(error -> {
                     log.warn("Could not publish events; retrying in the next cycle", error);

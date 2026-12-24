@@ -33,9 +33,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import reactor.core.publisher.Mono;
 
 @Import({PostgresTestConfig.class, KafkaTestConfig.class})
@@ -56,6 +58,9 @@ class OutboxPublisherIT {
 
     @Autowired
     private ObjectMapper json;
+
+    @MockitoSpyBean
+    private KafkaAdmin kafkaAdmin;
 
     @MockitoSpyBean
     private KafkaTemplate<?, ?> kafkaTemplate;
@@ -85,6 +90,17 @@ class OutboxPublisherIT {
                         tuple("paciente_registrado", 1),
                         tuple("paciente_en_consulta", 2),
                         tuple("paciente_alta", 3));
+    }
+
+    @Test
+    void preparesTheTopicOnlyOnceWhenTheSchedulerRepeatsTheCycle() {
+        ReflectionTestUtils.setField(publisher, "topicReady", false);
+        var cycle = publisher.publishPending();
+
+        cycle.block();
+        cycle.block();
+
+        verify(kafkaAdmin, times(1)).initialize();
     }
 
     @Test
