@@ -31,6 +31,8 @@ inventada puede causar daño, así que cada afirmación debe poder comprobarse e
 
 - Una afirmación puede interpretar mal una cita correcta, y esta comprobación no lo detecta. Tampoco
   comprueba cifras escritas con palabras. Por eso cada afirmación muestra su protocolo y sección.
-- La similitud mínima (`SEARCH_MIN_SIMILARITY`) depende del modelo de embeddings y hay que ajustarla si
-  se cambia de modelo.
+- La similitud mínima (`SEARCH_MIN_SIMILARITY`) es 0.66. Se midió con 15 preguntas y `gemini-embedding-001`:
+  las 8 cubiertas por un protocolo obtuvieron 0.74 o más, y las 7 ajenas, 0.65 o menos. Se eligió un valor
+  cercano a las ajenas porque negar un protocolo que existe es el error más grave, y Gemini todavía puede
+  descartar las que pasen. Hay que medirla de nuevo al cambiar de modelo o ampliar los protocolos.
 - La búsqueda compara todas las secciones. Con miles, habría que añadir un índice HNSW.

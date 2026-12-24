@@ -75,11 +75,7 @@ class ProtocolAssistant {
 
     private static String message(Map<String, ProtocolSection> sources, String question) {
         var listed = sources.entrySet().stream()
-                .map(source -> "[%s] %s. %s: %s".formatted(
-                        source.getKey(),
-                        source.getValue().title(),
-                        source.getValue().section(),
-                        source.getValue().content()))
+                .map(source -> "[%s] %s".formatted(source.getKey(), source.getValue().citableText()))
                 .collect(Collectors.joining("\n"));
         return "FUENTES\n" + listed + "\n\nPREGUNTA\n" + question;
     }

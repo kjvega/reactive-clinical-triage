@@ -65,6 +65,19 @@ class AnswerVerifierTest {
     }
 
     @Test
+    void acceptsAQuoteThatIncludesTheSectionName() {
+        var answer = verify(claim("Pedir lactato y hemocultivos.", "F1",
+                "Acciones iniciales: Lactato y hemocultivos antes del antibiótico"));
+
+        assertThat(answer.sources()).containsExactly(SEPSIS);
+    }
+
+    @Test
+    void rejectsAQuoteOfTheHeadingAlone() {
+        assertRejected(claim("Actuar rápido.", "F1", "Sepsis. Acciones iniciales:"));
+    }
+
+    @Test
     void rejectsTheWholeAnswerIfOneClaimIsInvalid() {
         assertRejected(claim("En la primera hora.", "F1", "Antibiótico de amplio espectro en la primera hora")
                 + "," + claim("Dar vancomicina.", "F1", "Vancomicina en la primera hora"));

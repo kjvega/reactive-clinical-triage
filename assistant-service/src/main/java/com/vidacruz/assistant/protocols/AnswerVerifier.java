@@ -79,7 +79,9 @@ class AnswerVerifier {
             throw new UnverifiableAnswerException("A claim cites a source that was not retrieved");
         }
         var quote = normalize(claim.quote());
-        if (quote.length() < MIN_QUOTE_LENGTH || !normalize(source.content()).contains(quote)) {
+        if (quote.length() < MIN_QUOTE_LENGTH
+                || !normalize(source.citableText()).contains(quote)
+                || normalize(source.heading()).contains(quote)) {
             throw new UnverifiableAnswerException("A quote is not in " + source.protocol());
         }
         if (!figures(claim.quote()).containsAll(figures(claim.text().replace(source.protocol(), "")))) {
