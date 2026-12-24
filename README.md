@@ -2,8 +2,8 @@
 
 Backend de triaje para urgencias con un asistente clínico basado en protocolos.
 
-> **Estado:** base local ejecutable. Los servicios arrancan y exponen sus probes. Las reglas de
-> triaje, los eventos, el asistente con IA y el despliegue en Azure aún no están implementados.
+> **Estado:** en desarrollo. Ya se pueden registrar y clasificar pacientes. Faltan la autenticación,
+> los cambios de estado, el escalamiento, la publicación en Kafka, el asistente y el despliegue en Azure.
 
 ## Ejecutar en local
 
@@ -22,6 +22,33 @@ PostgreSQL, Kafka y Redis no publican puertos, para no chocar con otros proyecto
 por defecto solo sirven en local; para cambiarlas, copia `.env.example` como `.env`.
 
 `docker compose down` detiene todo y conserva los datos.
+
+## Registrar un paciente
+
+```bash
+curl -X POST http://localhost:8081/triage/pacientes \
+  -H "Content-Type: application/json" \
+  -d '{"nombreCompleto":"Ana Ruiz","edad":54,"frecuenciaCardiaca":130,"presionSistolica":180,
+       "presionDiastolica":110,"spo2":97,"temperatura":36.8,"dolor":8,"gcs":15,
+       "quejaPrincipal":"Dolor en el pecho"}'
+```
+
+Devuelve `201` con el nivel asignado y su tiempo máximo de espera. Si un dato es inválido, devuelve
+`400` e indica cada campo en `errores`.
+
+| Nivel | Se asigna si se cumple alguna condición | Espera máxima |
+|---|---|---|
+| `CRITICO` | FC < 40 o > 120, SpO2 < 90, sistólica < 90, GCS ≤ 8 | 5 min |
+| `URGENTE` | SpO2 90-93, sistólica 90-100, temperatura ≥ 38.5, GCS 9-13 | 10 min |
+| `URGENTE_2` | FC 90-120, temperatura de 38.0 a menos de 38.5, dolor ≥ 7 | 30 min |
+| `NO_URGENTE` | Ninguna de las anteriores | 60 min |
+| `NO_URGENTE_2` | Ninguna de las anteriores y la queja es un trámite administrativo | 120 min |
+
+La espera máxima se cambia por variable de entorno, por ejemplo `SLA_CRITICO=30s`. Se fija al
+registrar al paciente: un cambio posterior no afecta a quienes ya esperan.
+
+El paciente, su auditoría y el mensaje pendiente de publicar se guardan en una sola transacción. La
+base de datos rechaza cualquier intento de modificar o borrar la auditoría.
 
 ## Ejecutar las pruebas
 
