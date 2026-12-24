@@ -2,8 +2,8 @@
 
 Backend de triaje para urgencias con un asistente clínico basado en protocolos.
 
-> **Estado:** en desarrollo. Ya se pueden registrar y clasificar pacientes. Faltan la autenticación,
-> los cambios de estado, el escalamiento, la publicación en Kafka, el asistente y el despliegue en Azure.
+> **Estado:** en desarrollo. Ya se pueden registrar pacientes, cambiar su estado y publicar los
+> eventos en Kafka. Faltan el escalamiento, el reporte, el asistente y el despliegue en Azure.
 
 ## Ejecutar en local
 
@@ -23,11 +23,19 @@ por defecto solo sirven en local; para cambiarlas, copia `.env.example` como `.e
 
 `docker compose down` detiene todo y conserva los datos.
 
+## Autenticación
+
+Todas las rutas de Triage, salvo las de salud, exigen la cabecera `X-API-Key`. Su valor se define en
+`TRIAGE_API_KEY`, con al menos 16 caracteres. En local, por defecto es `solo-desarrollo-local`.
+
+Se eligió una API key porque los clientes son sistemas internos, no personas que inician sesión. Si se
+necesita saber qué usuario hizo cada cambio, habrá que pasar a JWT.
+
 ## Registrar un paciente
 
 ```bash
 curl -X POST http://localhost:8081/triage/pacientes \
-  -H "Content-Type: application/json" \
+  -H "X-API-Key: solo-desarrollo-local" -H "Content-Type: application/json" \
   -d '{"nombreCompleto":"Ana Ruiz","edad":54,"frecuenciaCardiaca":130,"presionSistolica":180,
        "presionDiastolica":110,"spo2":97,"temperatura":36.8,"dolor":8,"gcs":15,
        "quejaPrincipal":"Dolor en el pecho"}'
@@ -49,6 +57,23 @@ registrar al paciente: un cambio posterior no afecta a quienes ya esperan.
 
 El paciente, su auditoría y el mensaje pendiente de publicar se guardan en una sola transacción. La
 base de datos rechaza cualquier intento de modificar o borrar la auditoría.
+
+## Consultar y cambiar el estado
+
+| Operación | Resultado |
+|---|---|
+| `GET /triage/pacientes/{id}` | Datos completos, estado, si fue escalado y segundos en el estado actual |
+| `PATCH /triage/pacientes/{id}/estado` con `{"estado": "EN_CONSULTA"}` | Paciente actualizado |
+
+Cambios permitidos: `REGISTRADO → EN_CONSULTA`, `REGISTRADO → ALTA` y `EN_CONSULTA → ALTA`. Cualquier
+otro devuelve `409`, incluso repetir el estado actual. Un paciente inexistente devuelve `404`.
+
+Si la base de datos no está disponible, la API responde `503`. Si Kafka no está disponible, la API sigue
+funcionando y los eventos se publican cuando se recupera.
+
+## Eventos
+
+El contrato de los mensajes está en [docs/eventos.md](docs/eventos.md).
 
 ## Ejecutar las pruebas
 
@@ -82,3 +107,4 @@ llevar el sistema a producción hay que migrar a Boot 4 o contratar soporte come
 ## Decisiones
 
 - [ADR-0001: dos microservicios, con las alertas como módulo de triaje](docs/adr/0001-dos-microservicios-y-alertas-en-triage.md)
+- [ADR-0002: publicar eventos con outbox y Spring Kafka](docs/adr/0002-publicar-eventos-con-outbox.md)
