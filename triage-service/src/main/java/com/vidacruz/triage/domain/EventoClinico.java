@@ -16,14 +16,22 @@ public record EventoClinico(
         Instant ocurridoEn) {
 
     public static EventoClinico registro(Paciente paciente) {
+        return entradaEnEstado(paciente, Optional.empty());
+    }
+
+    public static EventoClinico cambioDeEstado(Paciente anterior, Paciente actual) {
+        return entradaEnEstado(actual, Optional.of(anterior.estado()));
+    }
+
+    private static EventoClinico entradaEnEstado(Paciente paciente, Optional<EstadoPaciente> estadoAnterior) {
         return new EventoClinico(
                 UUID.randomUUID(),
-                TipoEvento.PACIENTE_REGISTRADO,
+                TipoEvento.alEntrarEn(paciente.estado()),
                 paciente.id(),
                 paciente.version(),
                 paciente.nivel(),
-                Optional.empty(),
+                estadoAnterior,
                 paciente.estado(),
-                paciente.fechaRegistro());
+                paciente.estadoDesde());
     }
 }

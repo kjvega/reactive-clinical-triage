@@ -1,6 +1,12 @@
-# Dirección sin servidor: las pruebas con base de datos la reemplazan por la de su contenedor.
+# Direcciones sin servidor: las pruebas de integración las reemplazan por las de sus contenedores.
 DB_HOST: localhost
 DB_PORT: 1
 DB_NAME: pruebas
 DB_USER: pruebas
 DB_PASSWORD: pruebas
+KAFKA_BOOTSTRAP_SERVERS: localhost:1
+TRIAGE_API_KEY: clave-solo-para-pruebas
+
+triage:
+  # Cada prueba decide cuándo ejecutar las tareas.
+  tareas-programadas: false
