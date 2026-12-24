@@ -79,7 +79,7 @@ class OutboxPublisher {
 
     /** {@code send} may block while it looks for the broker, so it must not run on the event loop. */
     private Mono<Void> send(PendingMessage message) {
-        return Mono.fromFuture(() -> kafka.send(EventTopic.NAME, message.key(), message.payload()))
+        return Mono.fromFuture(() -> kafka.send(message.toKafka()))
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorMap(SendFailedException::new)
                 .then();

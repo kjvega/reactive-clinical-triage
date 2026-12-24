@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.vidacruz.triage.application.PatientNotFoundException;
 import com.vidacruz.triage.domain.InvalidBloodPressureException;
 import com.vidacruz.triage.domain.InvalidTransitionException;
+import com.vidacruz.triage.reports.InvalidReportRangeException;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.support.WebExchangeBindException;
 import org.springframework.web.reactive.result.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.server.MissingRequestValueException;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
@@ -39,6 +41,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail invalidBloodPressure(InvalidBloodPressureException error) {
         return invalidData(List.of(new FieldViolation("presionDiastolica", "debe ser menor que la presión sistólica")));
+    }
+
+    @ExceptionHandler
+    ProblemDetail invalidReportRange(InvalidReportRangeException error) {
+        return invalidData(List.of(new FieldViolation(error.field(), error.getMessage())));
     }
 
     @ExceptionHandler
@@ -66,6 +73,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 .sorted(Comparator.comparing(FieldViolation::campo))
                 .toList();
         return handleExceptionInternal(error, invalidData(violations), headers, status, exchange);
+    }
+
+    @Override
+    protected Mono<ResponseEntity<Object>> handleMissingRequestValueException(
+            MissingRequestValueException error, HttpHeaders headers, HttpStatusCode status, ServerWebExchange exchange) {
+        var problem = invalidData(List.of(new FieldViolation(error.getName(), "es obligatorio")));
+        return handleExceptionInternal(error, problem, headers, status, exchange);
     }
 
     @Override

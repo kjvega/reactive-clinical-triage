@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vidacruz.triage.application.ClinicalEventRepository;
 import com.vidacruz.triage.domain.ClinicalEvent;
+import com.vidacruz.triage.infrastructure.observability.CorrelationId;
 import io.r2dbc.spi.Parameters;
 import io.r2dbc.spi.R2dbcType;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -20,8 +21,8 @@ class ClinicalEventR2dbcRepository implements ClinicalEventRepository {
             """;
 
     private static final String INSERT_MESSAGE = """
-            INSERT INTO outbox (event_id, message_key, payload)
-            VALUES (:eventId, :key, CAST(:message AS jsonb))
+            INSERT INTO outbox (event_id, message_key, payload, correlation_id)
+            VALUES (:eventId, :key, CAST(:message AS jsonb), :correlationId)
             """;
 
     private final DatabaseClient database;
@@ -50,12 +51,16 @@ class ClinicalEventR2dbcRepository implements ClinicalEventRepository {
     }
 
     private Mono<Void> insertMessage(ClinicalEvent event) {
-        return Mono.fromCallable(() -> serialize(event))
-                .flatMap(message -> database.sql(INSERT_MESSAGE)
-                        .bind("eventId", event.id())
-                        .bind("key", event.patientId().toString())
-                        .bind("message", message)
-                        .then());
+        return Mono.deferContextual(context -> {
+            String correlationId = context.getOrDefault(CorrelationId.KEY, null);
+            return Mono.fromCallable(() -> serialize(event))
+                    .flatMap(message -> database.sql(INSERT_MESSAGE)
+                            .bind("eventId", event.id())
+                            .bind("key", event.patientId().toString())
+                            .bind("message", message)
+                            .bind("correlationId", Parameters.in(R2dbcType.VARCHAR, correlationId))
+                            .then());
+        });
     }
 
     private String serialize(ClinicalEvent event) throws JsonProcessingException {

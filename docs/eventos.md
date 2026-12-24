@@ -14,6 +14,11 @@
 | `paciente_en_consulta` | El paciente entra a consulta | `EN_CONSULTA` |
 | `paciente_alta` | El paciente recibe el alta | `ALTA` |
 
+## Cabecera
+
+`correlationId` identifica la petición que causó el evento. Sirve para seguirla en los logs de todos los
+servicios y puede faltar.
+
 ## Ejemplo
 
 ```json

@@ -5,12 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
 class EscalationListener {
 
+    private static final Logger log = LoggerFactory.getLogger(EscalationListener.class);
     private static final Duration DATABASE_TIMEOUT = Duration.ofSeconds(10);
 
     private final AlertRepository alerts;
@@ -29,6 +32,7 @@ class EscalationListener {
     void onEvent(String message) throws JsonProcessingException {
         var event = json.readValue(message, EscalationEvent.class);
         if (event.isEscalation()) {
+            log.info("Creating an alert for patient {}", event.pacienteId());
             alerts.createIfAbsent(event.pacienteId(), event.nivel(), event.ocurridoEn()).block(DATABASE_TIMEOUT);
         }
     }

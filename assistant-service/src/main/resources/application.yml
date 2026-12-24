@@ -1,6 +1,9 @@
 spring:
   application:
     name: assistant-service
+  reactor:
+    # Copies the correlation id from the Reactor context to the logs.
+    context-propagation: auto
   r2dbc:
     url: r2dbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
     username: ${DB_USER}
@@ -63,7 +66,7 @@ assistant:
   indexing:
     retry-interval: 30s
   search:
-    min-similarity: ${SEARCH_MIN_SIMILARITY:0.6}
+    min-similarity: ${SEARCH_MIN_SIMILARITY:0.66}
 
 resilience4j:
   circuitbreaker:
@@ -98,7 +101,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
 
 logging:
   structured:

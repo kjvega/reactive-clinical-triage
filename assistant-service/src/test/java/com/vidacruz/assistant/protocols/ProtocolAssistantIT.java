@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.resilience4j.bulkhead.BulkheadRegistry;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,6 +58,9 @@ class ProtocolAssistantIT {
 
     @Autowired
     private BulkheadRegistry bulkheads;
+
+    @Autowired
+    private MeterRegistry metrics;
 
     @Autowired
     private WebTestClient client;
@@ -202,6 +206,15 @@ class ProtocolAssistantIT {
         assertThat(database.sql("SELECT count(*) FROM protocol_sections").mapValue(Long.class).one().block())
                 .isEqualTo(7);
         assertThat(indexer.isComplete()).isTrue();
+    }
+
+    @Test
+    void measuresTheLatencyOfTheModel() {
+        GEMINI.answersWith("{\"supported\": false, \"claims\": []}");
+        ask(SEPSIS_QUESTION).expectStatus().isOk().expectHeader().exists("X-Correlation-Id");
+
+        assertThat(metrics.get("assistant.llm.latency")
+                .tags("operation", "gemini-chat", "outcome", "success").timer().count()).isPositive();
     }
 
     @Test

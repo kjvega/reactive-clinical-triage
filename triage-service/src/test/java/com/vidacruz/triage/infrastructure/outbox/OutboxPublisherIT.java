@@ -2,7 +2,7 @@ package com.vidacruz.triage.infrastructure.outbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.reset;
@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.errors.TimeoutException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -90,7 +91,7 @@ class OutboxPublisherIT {
     void keepsEventPendingWhenKafkaFails() {
         registerPatient();
         doReturn(CompletableFuture.failedFuture(new TimeoutException("no broker")))
-                .when(kafka).send(anyString(), anyString(), anyString());
+                .when(kafka).send(anyMessage());
 
         publisher.publishPending().block();
         assertThat(pending()).isEqualTo(1);
@@ -106,14 +107,14 @@ class OutboxPublisherIT {
         registerPatient();
         registerPatient();
         var acknowledgement = new CompletableFuture<>();
-        doReturn(acknowledgement).when(kafka).send(anyString(), anyString(), anyString());
+        doReturn(acknowledgement).when(kafka).send(anyMessage());
 
         var cycle = publisher.publishPending().toFuture();
         verifySingleSend();
 
         acknowledgement.complete(null);
         cycle.join();
-        verify(kafka, times(2)).send(anyString(), anyString(), anyString());
+        verify(kafka, times(2)).send(anyMessage());
         assertThat(pending()).isEqualTo(1);
     }
 
@@ -121,7 +122,7 @@ class OutboxPublisherIT {
     void twoReplicasDoNotPublishTheSameEvent() {
         registerPatient();
         var acknowledgement = new CompletableFuture<>();
-        doReturn(acknowledgement).when(kafka).send(anyString(), anyString(), anyString());
+        doReturn(acknowledgement).when(kafka).send(anyMessage());
 
         var firstReplica = publisher.publishPending().toFuture();
         verifySingleSend();
@@ -129,13 +130,17 @@ class OutboxPublisherIT {
         acknowledgement.complete(null);
         firstReplica.join();
 
-        verify(kafka, times(1)).send(anyString(), anyString(), anyString());
+        verify(kafka, times(1)).send(anyMessage());
         assertThat(pending()).isZero();
     }
 
+    private static ProducerRecord<String, String> anyMessage() {
+        return any();
+    }
+
     private void verifySingleSend() {
-        verify(kafka, timeout(10_000)).send(anyString(), anyString(), anyString());
-        verify(kafka, after(300).times(1)).send(anyString(), anyString(), anyString());
+        verify(kafka, timeout(10_000)).send(anyMessage());
+        verify(kafka, after(300).times(1)).send(anyMessage());
     }
 
     private UUID registerPatient() {

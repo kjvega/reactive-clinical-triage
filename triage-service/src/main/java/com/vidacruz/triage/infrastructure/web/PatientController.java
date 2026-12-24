@@ -1,6 +1,7 @@
 package com.vidacruz.triage.infrastructure.web;
 
 import com.vidacruz.triage.application.PatientService;
+import com.vidacruz.triage.infrastructure.observability.TriageMetrics;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.util.UUID;
@@ -20,17 +21,21 @@ import reactor.core.publisher.Mono;
 class PatientController {
 
     private final PatientService patients;
+    private final TriageMetrics metrics;
     private final Clock clock;
 
-    PatientController(PatientService patients, Clock clock) {
+    PatientController(PatientService patients, TriageMetrics metrics, Clock clock) {
         this.patients = patients;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Mono<PatientRegistrationResponse> register(@Valid @RequestBody PatientRegistrationRequest request) {
-        return patients.register(request.toIntakeData()).map(PatientRegistrationResponse::from);
+        return patients.register(request.toIntakeData())
+                .doOnNext(patient -> metrics.patientClassified(patient.level()))
+                .map(PatientRegistrationResponse::from);
     }
 
     @GetMapping("/{id}")

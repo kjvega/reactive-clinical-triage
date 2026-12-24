@@ -3,6 +3,7 @@ package com.vidacruz.triage.infrastructure.web;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.vidacruz.triage.application.PatientService;
+import com.vidacruz.triage.infrastructure.observability.TriageMetrics;
 import java.time.Clock;
 import java.util.HashMap;
 import java.util.Map;
@@ -28,6 +29,9 @@ class PatientControllerTest {
 
     @MockitoBean
     private PatientService patients;
+
+    @MockitoBean
+    private TriageMetrics metrics;
 
     @MockitoBean
     private Clock clock;

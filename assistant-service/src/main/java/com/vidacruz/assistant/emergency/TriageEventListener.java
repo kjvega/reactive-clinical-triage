@@ -37,7 +37,9 @@ class TriageEventListener implements ConsumerSeekAware {
     @KafkaListener(id = LISTENER_ID, topics = "triaje.eventos", groupId = "assistant-emergency-view")
     void onEvent(String message, @Header(KafkaHeaders.RECEIVED_PARTITION) int partition)
             throws JsonProcessingException {
-        view.apply(json.readValue(message, PatientEvent.class), partition).block(REDIS_TIMEOUT);
+        var event = json.readValue(message, PatientEvent.class);
+        view.apply(event, partition).block(REDIS_TIMEOUT);
+        log.info("Processed version {} of patient {}", event.versionPaciente(), event.pacienteId());
     }
 
     /** Kafka remembers what was read even if Redis lost it, so partitions without data are read again. */

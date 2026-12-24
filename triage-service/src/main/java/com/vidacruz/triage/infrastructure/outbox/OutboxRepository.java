@@ -29,7 +29,7 @@ class OutboxRepository {
 
     Mono<List<PendingMessage>> pending(int limit) {
         return database.sql("""
-                        SELECT id, message_key AS key, payload::text AS payload FROM outbox
+                        SELECT id, message_key AS key, payload::text AS payload, correlation_id FROM outbox
                         WHERE published_at IS NULL ORDER BY id LIMIT :limit
                         """)
                 .bind("limit", limit)

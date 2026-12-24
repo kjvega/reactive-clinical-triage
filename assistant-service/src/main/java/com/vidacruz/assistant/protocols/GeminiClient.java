@@ -6,6 +6,8 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.reactor.bulkhead.operator.BulkheadOperator;
 import io.github.resilience4j.reactor.circuitbreaker.operator.CircuitBreakerOperator;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -33,6 +35,7 @@ class GeminiClient {
     private final CircuitBreaker chatBreaker;
     private final CircuitBreaker embeddingsBreaker;
     private final Bulkhead bulkhead;
+    private final MeterRegistry metrics;
     private final Duration timeout;
 
     GeminiClient(
@@ -40,12 +43,14 @@ class GeminiClient {
             EmbeddingModel embeddings,
             CircuitBreakerRegistry breakers,
             BulkheadRegistry bulkheads,
+            MeterRegistry metrics,
             GeminiProperties properties) {
         this.chat = chat;
         this.embeddings = embeddings;
         this.chatBreaker = breakers.circuitBreaker("gemini-chat");
         this.embeddingsBreaker = breakers.circuitBreaker("gemini-embeddings");
         this.bulkhead = bulkheads.bulkhead("gemini");
+        this.metrics = metrics;
         this.timeout = properties.timeout().plus(TIMEOUT_MARGIN);
     }
 
@@ -76,12 +81,30 @@ class GeminiClient {
         return protect(embeddingsBreaker, () -> embeddings.call(request).getResult().getOutput());
     }
 
+    /** Measures only real calls: those rejected by the circuit breaker or the bulkhead have no latency. */
+    private <T> T measure(String operation, Callable<T> call) throws Exception {
+        var sample = Timer.start(metrics);
+        var outcome = "error";
+        try {
+            var result = call.call();
+            outcome = "success";
+            return result;
+        } finally {
+            sample.stop(Timer.builder("assistant.llm.latency")
+                    .description("Duration of the calls to the language model")
+                    .tag("operation", operation)
+                    .tag("outcome", outcome)
+                    .publishPercentileHistogram()
+                    .register(metrics));
+        }
+    }
+
     /**
      * Spring AI blocks while it waits, so it runs outside the event loop. The bulkhead goes last: rejecting
      * a call because too many are running says nothing about the health of Gemini.
      */
     private <T> Mono<T> protect(CircuitBreaker breaker, Callable<T> call) {
-        return Mono.fromCallable(call)
+        return Mono.fromCallable(() -> measure(breaker.getName(), call))
                 .subscribeOn(Schedulers.boundedElastic())
                 .timeout(timeout)
                 .transformDeferred(CircuitBreakerOperator.of(breaker))
