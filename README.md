@@ -186,6 +186,8 @@ Requisitos: JDK 21 y Docker en ejecución.
 .\mvnw.cmd -T2 verify    # Windows
 ```
 
+BlockHound vigila todas las pruebas: si algo bloquea un hilo reactivo, la prueba falla.
+
 ## Estructura
 
 ```text
@@ -225,8 +227,8 @@ contrato (`*Request`, `*Response` y `EventMessage`) conservan los nombres en esp
 Java 21, Spring Boot 3.5, WebFlux, R2DBC, PostgreSQL con pgvector, Redis, Kafka, Spring AI, Gemini,
 Resilience4j, Micrometer, Testcontainers y Docker.
 
-El soporte abierto de Spring Boot 3.5 terminó el 30 de junio de 2026. Antes de
-llevar el sistema a producción hay que migrar a Boot 4 o contratar soporte comercial.
+El soporte abierto de Spring Boot 3.5 terminó el 30 de junio de 2026. El
+[ADR-0006](docs/adr/0006-mantener-spring-boot-3.md) explica qué se actualizó por separado y qué riesgo queda.
 
 ## Decisiones
 
@@ -235,3 +237,4 @@ llevar el sistema a producción hay que migrar a Boot 4 o contratar soporte come
 - [ADR-0003: alertar al equipo médico por webhook](docs/adr/0003-alertas-por-webhook.md)
 - [ADR-0004: buscar protocolos con pgvector y verificar cada cita](docs/adr/0004-buscar-protocolos-con-pgvector.md)
 - [ADR-0005: responder 503 si falla el modelo de lenguaje](docs/adr/0005-responder-503-si-falla-el-modelo.md)
+- [ADR-0006: mantener Spring Boot 3.5 y actualizar sus dependencias](docs/adr/0006-mantener-spring-boot-3.md)

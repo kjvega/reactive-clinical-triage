@@ -1,6 +1,6 @@
 # ADR-0001: dos microservicios, con las alertas como módulo de triaje
 
-- **Estado:** aceptado. La implementación de las alertas está pendiente.
+- **Estado:** aceptado
 - **Fecha:** 2026-12-23
 
 ## Contexto
@@ -13,13 +13,13 @@ Además, el equipo médico debe recibir una alerta cuando un paciente supera su 
 
 ## Decisión
 
-1. Habrá dos microservicios en un monorepo: `triage-service` y `assistant-service`. Cada uno tiene
+1. Hay dos microservicios en un monorepo: `triage-service` y `assistant-service`. Cada uno tiene
    sus datos y se despliega por separado.
 2. Se integran solo mediante el topic `triaje.eventos`. No comparten una librería de modelos: el
    contrato es el mensaje documentado.
-3. Las alertas serán un módulo dentro de `triage-service`. Consumirán `paciente_escalado` desde Kafka
-   con su propio grupo de consumidores y tendrán su propia tabla. El módulo no usará clases
-   internas del resto del triaje.
+3. Las alertas son un módulo dentro de `triage-service`. Consumen `paciente_escalado` desde Kafka con
+   su propio grupo de consumidores y tienen su propia tabla. El módulo no usa clases internas del
+   resto del triaje.
 
 ## Por qué no separar las alertas todavía
 
