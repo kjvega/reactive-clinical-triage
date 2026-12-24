@@ -2,9 +2,26 @@
 
 Backend de triaje para urgencias con un asistente clínico basado en protocolos.
 
-> **Estado:** en desarrollo. Ya se pueden registrar pacientes, cambiar su estado y publicar los
-> eventos en Kafka. También se escalan los pacientes que esperan demasiado y se
-> alerta al equipo médico. El asistente responde preguntas sobre protocolos. Falta el reporte.
+## Arquitectura
+
+```mermaid
+flowchart LR
+    client([Cliente]) -->|HTTPS| gateway[Caddy]
+    gateway -->|/triage| triage[Triage]
+    gateway -->|/asistente| assistant[Asistente]
+    triage -->|R2DBC| triagedb[(PostgreSQL<br/>triage)]
+    triage -->|outbox| kafka{{Kafka<br/>triaje.eventos}}
+    kafka -->|alertas| triage
+    triage -->|webhook| team([Equipo médico])
+    kafka --> assistant
+    assistant -->|estado de urgencias| redis[(Redis)]
+    assistant -->|protocolos| vectors[(PostgreSQL<br/>pgvector)]
+    assistant -->|circuit breaker| gemini[Gemini]
+```
+
+Son dos microservicios que solo se comunican por eventos: Triage sigue funcionando aunque fallen el
+asistente, Gemini o Kafka. Dentro de Triage, el dominio no depende de Spring ni de la base de datos. En
+local no hay Caddy: cada servicio publica su puerto.
 
 ## Ejecutar en local
 
@@ -92,6 +109,21 @@ docker compose logs -f alert-webhook
 con los eventos de Kafka y lo guarda en Redis, sin llamar a Triage. Si Redis pierde sus datos, basta con
 reiniciar el asistente: vuelve a leer todos los eventos y reconstruye la vista.
 
+## Reporte de operación
+
+```bash
+curl -H "X-API-Key: local-development-only" \
+  "http://localhost:8081/triage/reportes/operacion?desde=2026-12-24&hasta=2026-12-24"
+```
+
+Agrupa a los pacientes por la hora en que se registraron. Para cada hora devuelve el total, el conteo por
+nivel, y el promedio y el percentil 95 de la espera hasta la primera consulta, en minutos. PostgreSQL hace
+todos los cálculos.
+
+- `desde` y `hasta` aceptan fechas o fechas con hora en ISO 8601, en UTC si no indican zona. `hasta` es
+  exclusivo, salvo si es una fecha sin hora: entonces incluye ese día completo.
+- Las horas sin pacientes no aparecen. La espera es `null` si nadie registrado en esa hora entró a consulta.
+
 ## Consultar protocolos
 
 Necesita una clave de Gemini, que se obtiene en [Google AI Studio](https://aistudio.google.com/apikey) y se
@@ -157,8 +189,9 @@ Requisitos: JDK 21 y Docker en ejecución.
 ## Estructura
 
 ```text
-triage-service/      Registro, clasificación, SLA y alertas
+triage-service/      Registro, clasificación, SLA, alertas y reporte
 assistant-service/   Consulta de protocolos y estado de urgencias
+infra/               Bicep, manifests de Kubernetes y script de despliegue
 docs/adr/            Decisiones de arquitectura
 ```
 
@@ -173,10 +206,24 @@ contrato (`*Request`, `*Response` y `EventMessage`) conservan los nombres en esp
 - **Liveness** no consulta dependencias: reiniciar el proceso no arregla una base de datos caída.
 - **Readiness** comprueba PostgreSQL en Triage y Redis en Asistente.
 
+## Observabilidad
+
+- **Logs:** en JSON, con un `correlationId` que une la petición HTTP, su evento de Kafka y lo que hace el
+  otro servicio. El cliente puede enviarlo en `X-Correlation-Id`; si no, se genera. Siempre se devuelve en
+  la respuesta.
+- **Métricas:** `/actuator/prometheus` en cada servicio, con la API key. No es accesible desde internet.
+
+| Métrica | Mide |
+|---|---|
+| `triage_patients_classified_total` | Pacientes registrados, por nivel |
+| `triage_patients_escalated_total` | Pacientes escalados, por nivel |
+| `assistant_llm_latency_seconds` | Duración de las llamadas a Gemini, por operación y resultado |
+| `resilience4j_circuitbreaker_state` | Estado de cada circuit breaker |
+
 ## Tecnologías
 
 Java 21, Spring Boot 3.5, WebFlux, R2DBC, PostgreSQL con pgvector, Redis, Kafka, Spring AI, Gemini,
-Resilience4j, Testcontainers y Docker.
+Resilience4j, Micrometer, Testcontainers y Docker.
 
 El soporte abierto de Spring Boot 3.5 terminó el 30 de junio de 2026. Antes de
 llevar el sistema a producción hay que migrar a Boot 4 o contratar soporte comercial.
