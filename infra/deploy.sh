@@ -33,22 +33,46 @@ done
 mkdir -p "$(dirname "$KUBECONFIG")"
 az aks get-credentials --resource-group "$GROUP" --name "$CLUSTER" --file "$KUBECONFIG" --overwrite-existing
 
-# Existing secrets are kept: changing the database password would lock out the stored data.
-secret_exists() { [ -n "$(kubectl get secret "$1" --ignore-not-found --output name)" ]; }
-if ! secret_exists triage-secrets; then
-    kubectl create secret generic triage-secrets \
-        --from-literal=DB_PASSWORD="$(openssl rand -hex 24)" \
-        --from-literal=TRIAGE_API_KEY="$(openssl rand -hex 24)" \
-        --from-literal=ALERT_WEBHOOK_URL="${ALERT_WEBHOOK_URL:-}"
+# Adds a value to a secret only if it is missing: changing a database password would lock out its data.
+ensure_secret() {
+    local secret=$1 key=$2 value=$3
+    if [ -z "$(kubectl get secret "$secret" --ignore-not-found --output name)" ]; then
+        kubectl create secret generic "$secret"
+    fi
+    if [ -z "$(kubectl get secret "$secret" --output "jsonpath={.data.$key}")" ]; then
+        kubectl patch secret "$secret" --patch "{\"stringData\": {\"$key\": \"$value\"}}"
+    fi
+}
+ensure_secret triage-secrets DB_PASSWORD "$(openssl rand -hex 24)"
+ensure_secret triage-secrets TRIAGE_API_KEY "$(openssl rand -hex 24)"
+ensure_secret assistant-secrets DB_PASSWORD "$(openssl rand -hex 24)"
+ensure_secret assistant-secrets ASSISTANT_API_KEY "$(openssl rand -hex 24)"
+
+# These come from external providers, so a value given here always replaces the previous one.
+if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
+    kubectl patch secret triage-secrets --patch "{\"stringData\": {\"ALERT_WEBHOOK_URL\": \"$ALERT_WEBHOOK_URL\"}}"
 fi
-if ! secret_exists assistant-secrets; then
-    kubectl create secret generic assistant-secrets \
-        --from-literal=ASSISTANT_API_KEY="$(openssl rand -hex 24)"
+if [ -n "${GEMINI_API_KEY:-}" ]; then
+    kubectl patch secret assistant-secrets --patch "{\"stringData\": {\"GEMINI_API_KEY\": \"$GEMINI_API_KEY\"}}"
 fi
 
-for manifest in infra/k8s/*.yaml; do
+apply() {
     sed -e "s|\${REGISTRY}|$REGISTRY|g" -e "s|\${TAG}|$TAG|g" \
-        -e "s|\${HOST}|$HOST|g" -e "s|\${DNS_LABEL}|$DNS_LABEL|g" "$manifest" | kubectl apply -f -
+        -e "s|\${HOST}|$HOST|g" -e "s|\${DNS_LABEL}|$DNS_LABEL|g" "$1" | kubectl apply -f -
+}
+
+apply infra/k8s/postgres.yaml
+kubectl rollout status statefulset/postgres --timeout=5m
+# The password travels through standard input, so that it never appears in a list of processes.
+{
+    kubectl get secret assistant-secrets --output "jsonpath={.data.DB_PASSWORD}" | base64 --decode
+    echo
+    cat infra/postgres/create-assistant-db.sql
+} | kubectl exec --stdin postgres-0 -- sh -c \
+    'read -r ASSISTANT_DB_PASSWORD && export ASSISTANT_DB_PASSWORD && psql --quiet -U triage -d triage'
+
+for manifest in infra/k8s/*.yaml; do
+    apply "$manifest"
 done
 
 for workload in statefulset/postgres statefulset/kafka statefulset/redis \
