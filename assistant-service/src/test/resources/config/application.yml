@@ -1,0 +1,10 @@
+# Addresses without a server: integration tests replace them with their containers.
+REDIS_HOST: localhost
+REDIS_PORT: 1
+KAFKA_BOOTSTRAP_SERVERS: localhost:1
+ASSISTANT_API_KEY: test-only-api-key
+
+spring:
+  kafka:
+    listener:
+      auto-startup: false

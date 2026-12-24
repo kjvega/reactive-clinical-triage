@@ -3,11 +3,27 @@ spring:
     name: assistant-service
   data:
     redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      timeout: 3s
+      connect-timeout: 3s
       repositories:
         enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 50
+      properties:
+        # Finds the topic soon even if it is created after this service starts.
+        metadata.max.age.ms: 10000
 
 server:
   port: 8082
+
+assistant:
+  api-key: ${ASSISTANT_API_KEY}
 
 management:
   endpoint:
