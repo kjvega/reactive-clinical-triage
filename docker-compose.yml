@@ -50,9 +50,12 @@ services:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
       test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
-      interval: 5s
+      # Each check starts a JVM, so it only runs often until Kafka is ready.
+      start_period: 90s
+      start_interval: 3s
+      interval: 60s
       timeout: 10s
-      retries: 20
+      retries: 3
 
   redis:
     image: redis:7.4.12-alpine
