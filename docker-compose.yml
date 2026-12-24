@@ -16,6 +16,21 @@ services:
       timeout: 3s
       retries: 20
 
+  # Creates the assistant database and then exits.
+  assistant-db:
+    image: pgvector/pgvector:0.8.7-pg17
+    environment:
+      PGHOST: postgres
+      PGUSER: triage
+      PGPASSWORD: ${TRIAGE_DB_PASSWORD:-local-development-only}
+      ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:-local-development-only}
+    command: ["psql", "-d", "triage", "-f", "/create-assistant-db.sql"]
+    volumes:
+      - ./infra/postgres/create-assistant-db.sql:/create-assistant-db.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   kafka:
     image: apache/kafka:3.9.2
     environment:
@@ -90,12 +105,19 @@ services:
       args:
         SERVICE: assistant-service
     environment:
+      DB_HOST: postgres
+      DB_NAME: assistant
+      DB_USER: assistant
+      DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:-local-development-only}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-local-development-only}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-not-configured}
     ports:
       - "127.0.0.1:8082:8082"
     depends_on:
+      assistant-db:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     healthcheck:

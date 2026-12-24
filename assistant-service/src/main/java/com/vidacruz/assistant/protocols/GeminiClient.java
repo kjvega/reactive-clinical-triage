@@ -1,0 +1,91 @@
+package com.vidacruz.assistant.protocols;
+
+import io.github.resilience4j.bulkhead.Bulkhead;
+import io.github.resilience4j.bulkhead.BulkheadRegistry;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.reactor.bulkhead.operator.BulkheadOperator;
+import io.github.resilience4j.reactor.circuitbreaker.operator.CircuitBreakerOperator;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.Callable;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.embedding.EmbeddingRequest;
+import org.springframework.ai.google.genai.GoogleGenAiChatOptions;
+import org.springframework.ai.google.genai.text.GoogleGenAiTextEmbeddingOptions;
+import org.springframework.ai.google.genai.text.GoogleGenAiTextEmbeddingOptions.TaskType;
+import org.springframework.stereotype.Component;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
+/** Every call to Gemini goes through here. Any failure is reported as {@link LlmUnavailableException}. */
+@Component
+class GeminiClient {
+
+    private static final Duration TIMEOUT_MARGIN = Duration.ofSeconds(1);
+
+    private final ChatModel chat;
+    private final EmbeddingModel embeddings;
+    private final CircuitBreaker chatBreaker;
+    private final CircuitBreaker embeddingsBreaker;
+    private final Bulkhead bulkhead;
+    private final Duration timeout;
+
+    GeminiClient(
+            ChatModel chat,
+            EmbeddingModel embeddings,
+            CircuitBreakerRegistry breakers,
+            BulkheadRegistry bulkheads,
+            GeminiProperties properties) {
+        this.chat = chat;
+        this.embeddings = embeddings;
+        this.chatBreaker = breakers.circuitBreaker("gemini-chat");
+        this.embeddingsBreaker = breakers.circuitBreaker("gemini-embeddings");
+        this.bulkhead = bulkheads.bulkhead("gemini");
+        this.timeout = properties.timeout().plus(TIMEOUT_MARGIN);
+    }
+
+    Mono<float[]> embedQuestion(String question) {
+        return embed(question, TaskType.RETRIEVAL_QUERY);
+    }
+
+    Mono<float[]> embedProtocol(String text) {
+        return embed(text, TaskType.RETRIEVAL_DOCUMENT);
+    }
+
+    /** Returns a JSON document that follows the schema, or an empty text if Gemini gives no answer. */
+    Mono<String> generateJson(String instructions, String message, String schema) {
+        var options = GoogleGenAiChatOptions.builder()
+                .responseMimeType("application/json")
+                .responseSchema(schema)
+                .build();
+        var prompt = new Prompt(List.of(new SystemMessage(instructions), new UserMessage(message)), options);
+        return protect(chatBreaker, () -> {
+            var result = chat.call(prompt).getResult();
+            return result == null || result.getOutput().getText() == null ? "" : result.getOutput().getText();
+        });
+    }
+
+    private Mono<float[]> embed(String text, TaskType taskType) {
+        var options = GoogleGenAiTextEmbeddingOptions.builder().taskType(taskType).build();
+        var request = new EmbeddingRequest(List.of(text), options);
+        return protect(embeddingsBreaker, () -> embeddings.call(request).getResult().getOutput());
+    }
+
+    /**
+     * Spring AI blocks while it waits, so it runs outside the event loop. The bulkhead goes last: rejecting
+     * a call because too many are running says nothing about the health of Gemini.
+     */
+    private <T> Mono<T> protect(CircuitBreaker breaker, Callable<T> call) {
+        return Mono.fromCallable(call)
+                .subscribeOn(Schedulers.boundedElastic())
+                .timeout(timeout)
+                .transformDeferred(CircuitBreakerOperator.of(breaker))
+                .transformDeferred(BulkheadOperator.of(bulkhead))
+                .onErrorMap(LlmUnavailableException::new);
+    }
+}

@@ -1,6 +1,37 @@
 spring:
   application:
     name: assistant-service
+  r2dbc:
+    url: r2dbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    pool:
+      max-size: 10
+      max-acquire-time: 3s
+  # Flyway uses JDBC, but it only migrates at startup, before accepting traffic.
+  flyway:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    user: ${DB_USER}
+    password: ${DB_PASSWORD}
+  ai:
+    google:
+      genai:
+        api-key: ${assistant.gemini.api-key}
+        chat:
+          options:
+            model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash-lite}
+            temperature: 0
+            max-output-tokens: 2048
+        embedding:
+          api-key: ${assistant.gemini.api-key}
+          text:
+            options:
+              model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+              # Must match the size of the embedding column.
+              dimensions: 768
+    retry:
+      # The circuit breaker decides when to call again.
+      max-attempts: 1
   data:
     redis:
       host: ${REDIS_HOST}
@@ -24,6 +55,36 @@ server:
 
 assistant:
   api-key: ${ASSISTANT_API_KEY}
+  gemini:
+    # Without a key the service starts anyway, and only protocol questions answer 503.
+    api-key: ${GEMINI_API_KEY:not-configured}
+    base-url: https://generativelanguage.googleapis.com
+    timeout: 10s
+  indexing:
+    retry-interval: 30s
+  search:
+    min-similarity: ${SEARCH_MIN_SIMILARITY:0.6}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+    instances:
+      gemini-chat:
+        base-config: default
+      gemini-embeddings:
+        base-config: default
+  bulkhead:
+    instances:
+      gemini:
+        max-concurrent-calls: 8
+        # Rejects at once instead of building up a queue in memory.
+        max-wait-duration: 0
 
 management:
   endpoint:
@@ -31,6 +92,7 @@ management:
       probes:
         enabled: true
       group:
+        # PostgreSQL is left out: without it, the emergency status still works.
         readiness:
           include: readinessState,redis
   endpoints:

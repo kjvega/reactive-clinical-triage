@@ -1,23 +1,78 @@
 package com.vidacruz.assistant.config;
 
+import com.vidacruz.assistant.protocols.LlmUnavailableException;
+import com.vidacruz.assistant.protocols.UnverifiableAnswerException;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.support.WebExchangeBindException;
 import org.springframework.web.reactive.result.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.ServerWebInputException;
+import reactor.core.publisher.Mono;
 
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    private static final String RETRY_AFTER_SECONDS = "30";
+
+    /** Component names are the public JSON contract, which is in Spanish. */
+    record FieldViolation(String campo, String mensaje) {
+    }
+
     @ExceptionHandler
-    ProblemDetail storageUnavailable(DataAccessException error) {
+    ResponseEntity<ProblemDetail> llmUnavailable(LlmUnavailableException error) {
+        log.warn("{}: {}", error.getMessage(), NestedExceptionUtils.getMostSpecificCause(error).toString());
+        return unavailable("LLM_NO_DISPONIBLE",
+                "El asistente de protocolos no está disponible en este momento; consulte el protocolo directamente");
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> unverifiableAnswer(UnverifiableAnswerException error) {
+        return unavailable("RESPUESTA_NO_VERIFICABLE",
+                "No se pudo verificar la respuesta con los protocolos; consulte el protocolo directamente");
+    }
+
+    @ExceptionHandler
+    ResponseEntity<ProblemDetail> storageUnavailable(DataAccessException error) {
         log.error("Could not read from storage", error);
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.SERVICE_UNAVAILABLE, "El servicio no está disponible en este momento; intente de nuevo");
+        return unavailable("DATOS_NO_DISPONIBLES",
+                "El servicio no está disponible en este momento; intente de nuevo");
+    }
+
+    private static ResponseEntity<ProblemDetail> unavailable(String code, String detail) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, detail);
+        problem.setProperty("codigo", code);
+        return ResponseEntity.of(problem).header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS).build();
+    }
+
+    @Override
+    protected Mono<ResponseEntity<Object>> handleWebExchangeBindException(
+            WebExchangeBindException error, HttpHeaders headers, HttpStatusCode status, ServerWebExchange exchange) {
+        List<FieldViolation> violations = error.getFieldErrors().stream()
+                .map(field -> new FieldViolation(field.getField(), field.getDefaultMessage()))
+                .toList();
+        var problem = ProblemDetail.forStatusAndDetail(status, "La solicitud contiene datos inválidos");
+        problem.setProperty("errores", violations);
+        return handleExceptionInternal(error, problem, headers, status, exchange);
+    }
+
+    @Override
+    protected Mono<ResponseEntity<Object>> handleServerWebInputException(
+            ServerWebInputException error, HttpHeaders headers, HttpStatusCode status, ServerWebExchange exchange) {
+        var problem = ProblemDetail.forStatusAndDetail(
+                status, "El cuerpo de la solicitud falta o no es un JSON válido");
+        return handleExceptionInternal(error, problem, headers, status, exchange);
     }
 }
