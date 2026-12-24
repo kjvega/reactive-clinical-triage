@@ -50,6 +50,10 @@ services:
       timeout: 3s
       retries: 20
 
+  # Stands in for Slack: it logs every alert it receives.
+  alert-webhook:
+    image: mendhak/http-https-echo:44
+
   triage-service:
     build:
       context: .
@@ -62,6 +66,8 @@ services:
       DB_PASSWORD: ${TRIAGE_DB_PASSWORD:-local-development-only}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       TRIAGE_API_KEY: ${TRIAGE_API_KEY:-local-development-only}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://alert-webhook:8080/alerts}
+      ESCALATION_INTERVAL: ${ESCALATION_INTERVAL:-10s}
       SLA_CRITICO: ${SLA_CRITICO:-5m}
       SLA_URGENTE: ${SLA_URGENTE:-10m}
       SLA_URGENTE_2: ${SLA_URGENTE_2:-30m}
@@ -84,7 +90,9 @@ services:
       args:
         SERVICE: assistant-service
     environment:
-      SPRING_DATA_REDIS_HOST: redis
+      REDIS_HOST: redis
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-local-development-only}
     ports:
       - "127.0.0.1:8082:8082"
     depends_on:
