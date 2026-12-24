@@ -4,7 +4,7 @@ Backend de triaje para urgencias con un asistente clínico basado en protocolos.
 
 > **Estado:** en desarrollo. Ya se pueden registrar pacientes, cambiar su estado y publicar los
 > eventos en Kafka. También se escalan los pacientes que esperan demasiado y se
-> alerta al equipo médico. Faltan el reporte y la consulta de protocolos con IA.
+> alerta al equipo médico. El asistente responde preguntas sobre protocolos. Falta el reporte.
 
 ## Ejecutar en local
 
@@ -92,6 +92,29 @@ docker compose logs -f alert-webhook
 con los eventos de Kafka y lo guarda en Redis, sin llamar a Triage. Si Redis pierde sus datos, basta con
 reiniciar el asistente: vuelve a leer todos los eventos y reconstruye la vista.
 
+## Consultar protocolos
+
+Necesita una clave de Gemini, que se obtiene en [Google AI Studio](https://aistudio.google.com/apikey) y se
+define como `GEMINI_API_KEY` en `.env`. Sin ella, el resto del sistema funciona.
+
+```bash
+curl -X POST http://localhost:8082/asistente/consulta \
+  -H "X-API-Key: local-development-only" -H "Content-Type: application/json" \
+  -d '{"pregunta":"¿Cuándo se administra el primer antibiótico en sepsis?"}'
+```
+
+La respuesta incluye en `fuentes` el protocolo y la sección de cada afirmación. El servidor comprueba que
+las citas sean literales antes de responder.
+
+| Situación | Respuesta |
+|---|---|
+| Ningún protocolo cubre la pregunta | `200`, aviso fijo y `fuentes` vacío |
+| Gemini no está disponible | `503` con `codigo` `LLM_NO_DISPONIBLE` |
+| La respuesta no se puede verificar | `503` con `codigo` `RESPUESTA_NO_VERIFICABLE` |
+
+**No incluyas datos de pacientes en las preguntas:** se envían a Google, que en el nivel gratuito puede
+usarlas para mejorar sus productos.
+
 ## Despliegue en Azure
 
 URL pública: <https://vidacruzleagrmx6kqjk6.westus2.cloudapp.azure.com>
@@ -112,7 +135,9 @@ export KUBECONFIG=~/.kube/vidacruz-aks
 kubectl get secret triage-secrets -o jsonpath='{.data.TRIAGE_API_KEY}' | base64 -d
 ```
 
-La del asistente es `ASSISTANT_API_KEY`, en `assistant-secrets`. PostgreSQL, Kafka y Redis se ejecutan en
+Para activar las consultas de protocolos, ejecuta `GEMINI_API_KEY=... ./infra/deploy.sh` una vez.
+
+La clave del asistente es `ASSISTANT_API_KEY`, en `assistant-secrets`. PostgreSQL, Kafka y Redis se ejecutan en
 el clúster con una sola réplica para reducir el coste; en producción convendría usar servicios
 gestionados. Para borrarlo todo y dejar de pagar: `az group delete --name vidacruz-rg`.
 
@@ -150,7 +175,8 @@ contrato (`*Request`, `*Response` y `EventMessage`) conservan los nombres en esp
 
 ## Tecnologías
 
-Java 21, Spring Boot 3.5, WebFlux, R2DBC, PostgreSQL, Redis, Kafka, Testcontainers y Docker.
+Java 21, Spring Boot 3.5, WebFlux, R2DBC, PostgreSQL con pgvector, Redis, Kafka, Spring AI, Gemini,
+Resilience4j, Testcontainers y Docker.
 
 El soporte abierto de Spring Boot 3.5 terminó el 30 de junio de 2026. Antes de
 llevar el sistema a producción hay que migrar a Boot 4 o contratar soporte comercial.
@@ -160,3 +186,5 @@ llevar el sistema a producción hay que migrar a Boot 4 o contratar soporte come
 - [ADR-0001: dos microservicios, con las alertas como módulo de triaje](docs/adr/0001-dos-microservicios-y-alertas-en-triage.md)
 - [ADR-0002: publicar eventos con outbox y Spring Kafka](docs/adr/0002-publicar-eventos-con-outbox.md)
 - [ADR-0003: alertar al equipo médico por webhook](docs/adr/0003-alertas-por-webhook.md)
+- [ADR-0004: buscar protocolos con pgvector y verificar cada cita](docs/adr/0004-buscar-protocolos-con-pgvector.md)
+- [ADR-0005: responder 503 si falla el modelo de lenguaje](docs/adr/0005-responder-503-si-falla-el-modelo.md)
