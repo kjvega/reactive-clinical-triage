@@ -10,6 +10,7 @@
 | `tipo` | Cuándo ocurre | `estado` |
 |---|---|---|
 | `paciente_registrado` | Se registra y clasifica al paciente | `REGISTRADO` |
+| `paciente_escalado` | Superó su espera máxima; ocurre una sola vez | `REGISTRADO` |
 | `paciente_en_consulta` | El paciente entra a consulta | `EN_CONSULTA` |
 | `paciente_alta` | El paciente recibe el alta | `ALTA` |
 

@@ -3,7 +3,8 @@
 Backend de triaje para urgencias con un asistente clínico basado en protocolos.
 
 > **Estado:** en desarrollo. Ya se pueden registrar pacientes, cambiar su estado y publicar los
-> eventos en Kafka. Faltan el escalamiento, el reporte, el asistente y el despliegue en Azure.
+> eventos en Kafka. También se escalan los pacientes que esperan demasiado y se
+> alerta al equipo médico. Faltan el reporte, la consulta de protocolos con IA y el despliegue en Azure.
 
 ## Ejecutar en local
 
@@ -25,8 +26,9 @@ por defecto solo sirven en local; para cambiarlas, copia `.env.example` como `.e
 
 ## Autenticación
 
-Todas las rutas de Triage, salvo las de salud, exigen la cabecera `X-API-Key`. Su valor se define en
-`TRIAGE_API_KEY`, con al menos 16 caracteres. En local, por defecto es `local-development-only`.
+Todas las rutas, salvo las de salud, exigen la cabecera `X-API-Key`. Cada servicio tiene su propia clave,
+de al menos 16 caracteres: `TRIAGE_API_KEY` y `ASSISTANT_API_KEY`. En local, por defecto ambas son
+`local-development-only`.
 
 Se eligió una API key porque los clientes son sistemas internos, no personas que inician sesión. Si se
 necesita saber qué usuario hizo cada cambio, habrá que pasar a JWT.
@@ -71,6 +73,25 @@ otro devuelve `409`, incluso repetir el estado actual. Un paciente inexistente d
 Si la base de datos no está disponible, la API responde `503`. Si Kafka no está disponible, la API sigue
 funcionando y los eventos se publican cuando se recupera.
 
+## Escalamiento y alertas
+
+Cada 10 segundos (`ESCALATION_INTERVAL`) se buscan los pacientes que superaron su espera máxima sin entrar
+a consulta. Cada uno se escala una sola vez: se marca, se audita y se publica `paciente_escalado`.
+
+La alerta se envía al webhook definido en `ALERT_WEBHOOK_URL` y se reintenta si falla.
+`GET /triage/alertas` muestra las últimas. En local las recibe un servicio de prueba:
+
+```bash
+SLA_CRITICO=5s ESCALATION_INTERVAL=2s docker compose up -d --wait   # para no esperar 5 minutos
+docker compose logs -f alert-webhook
+```
+
+## Estado de urgencias
+
+`GET /asistente/estado-urgencias` devuelve cuántos pacientes activos hay por nivel. El asistente lo calcula
+con los eventos de Kafka y lo guarda en Redis, sin llamar a Triage. Si Redis pierde sus datos, basta con
+reiniciar el asistente: vuelve a leer todos los eventos y reconstruye la vista.
+
 ## Eventos
 
 El contrato de los mensajes está en [docs/eventos.md](docs/eventos.md).
@@ -114,3 +135,4 @@ llevar el sistema a producción hay que migrar a Boot 4 o contratar soporte come
 
 - [ADR-0001: dos microservicios, con las alertas como módulo de triaje](docs/adr/0001-dos-microservicios-y-alertas-en-triage.md)
 - [ADR-0002: publicar eventos con outbox y Spring Kafka](docs/adr/0002-publicar-eventos-con-outbox.md)
+- [ADR-0003: alertar al equipo médico por webhook](docs/adr/0003-alertas-por-webhook.md)
