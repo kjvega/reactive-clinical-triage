@@ -33,6 +33,9 @@ class ProtocolAssistantIT {
 
     private static final FakeGemini GEMINI = new FakeGemini();
 
+    private static final String MAIN_MODEL = "gemini-3.5-flash-lite";
+    private static final String FALLBACK_MODEL = "gemini-3.1-flash-lite";
+    private static final String EMBEDDING_MODEL = "gemini-embedding-001";
     private static final String SEPSIS_QUESTION = "¿Cuándo se administra el primer antibiótico en sepsis?";
     private static final String SEPSIS_ANSWER = """
             {"supported": true, "claims": [{"text": "Se administra en la primera hora.", "source": "%s",
@@ -166,6 +169,55 @@ class ProtocolAssistantIT {
     }
 
     @Test
+    void repeatsTheCallWhenGeminiFailsOnce() {
+        answersSepsisQuestion();
+        GEMINI.failsWith(503, MAIN_MODEL, 1);
+
+        ask(SEPSIS_QUESTION).expectStatus().isOk();
+
+        assertThat(GEMINI.chatModels()).containsExactly(MAIN_MODEL, MAIN_MODEL);
+        assertThat(breakers.circuitBreaker("gemini-chat").getMetrics().getNumberOfFailedCalls()).isZero();
+    }
+
+    @Test
+    void repeatsTheSearchWhenGeminiFailsOnce() {
+        answersSepsisQuestion();
+        GEMINI.failsWith(503, EMBEDDING_MODEL, 1);
+
+        ask(SEPSIS_QUESTION).expectStatus().isOk();
+    }
+
+    @Test
+    void asksTheFallbackModelWhenTheMainOneIsDown() {
+        answersSepsisQuestion();
+        GEMINI.failsWith(503, MAIN_MODEL, Integer.MAX_VALUE);
+
+        ask(SEPSIS_QUESTION).expectStatus().isOk()
+                .expectBody().jsonPath("$.fuentes[0].protocolo").isEqualTo("PROTO-002");
+
+        assertThat(GEMINI.chatModels()).containsExactly(MAIN_MODEL, MAIN_MODEL, FALLBACK_MODEL);
+    }
+
+    @Test
+    void doesNotRepeatACallOverTheQuota() {
+        answersSepsisQuestion();
+        GEMINI.failsWith(429, MAIN_MODEL, Integer.MAX_VALUE);
+
+        ask(SEPSIS_QUESTION).expectStatus().isOk();
+
+        assertThat(GEMINI.chatModels()).containsExactly(MAIN_MODEL, FALLBACK_MODEL);
+    }
+
+    @Test
+    void isUnavailableWhenBothModelsAreDown() {
+        GEMINI.failsWith(503, "flash-lite", Integer.MAX_VALUE);
+
+        assertUnavailable(ask(SEPSIS_QUESTION), "LLM_NO_DISPONIBLE");
+
+        assertThat(GEMINI.chatModels()).containsExactly(MAIN_MODEL, MAIN_MODEL, FALLBACK_MODEL, FALLBACK_MODEL);
+    }
+
+    @Test
     void stopsWaitingWhenGeminiIsTooSlow() {
         GEMINI.answersWith("{\"supported\": false, \"claims\": []}");
         GEMINI.takes(Duration.ofSeconds(10));
@@ -236,6 +288,10 @@ class ProtocolAssistantIT {
         ask(" ").expectStatus().isBadRequest()
                 .expectBody().jsonPath("$.errores[0].campo").isEqualTo("pregunta");
         ask("a".repeat(501)).expectStatus().isBadRequest();
+    }
+
+    private void answersSepsisQuestion() {
+        GEMINI.answersWith(SEPSIS_ANSWER.formatted(labelOf("Acciones iniciales", SEPSIS_QUESTION)));
     }
 
     private long countSections() {

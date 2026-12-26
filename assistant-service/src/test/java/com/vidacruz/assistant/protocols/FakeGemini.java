@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 /** Answers like the Gemini HTTP API, so that tests also cover the real client and its configuration. */
@@ -22,10 +23,13 @@ class FakeGemini {
 
     private final ObjectMapper json = new ObjectMapper();
     private final List<JsonNode> chatRequests = new CopyOnWriteArrayList<>();
+    private final List<String> chatModels = new CopyOnWriteArrayList<>();
+    private final AtomicInteger remainingFailures = new AtomicInteger();
     private final HttpServer server;
 
     private volatile List<String> answers;
     private volatile int status;
+    private volatile String failingModel;
     private volatile Duration delay;
 
     FakeGemini() {
@@ -47,8 +51,11 @@ class FakeGemini {
     void reset() {
         answers = List.of();
         status = 200;
+        failingModel = "";
+        remainingFailures.set(Integer.MAX_VALUE);
         delay = Duration.ZERO;
         chatRequests.clear();
+        chatModels.clear();
     }
 
     /** Gives these answers in order and then repeats the last one. */
@@ -60,8 +67,20 @@ class FakeGemini {
         status = httpStatus;
     }
 
+    /** Only the models whose name contains this text fail, and only this many times. */
+    void failsWith(int httpStatus, String model, int times) {
+        failingModel = model;
+        remainingFailures.set(times);
+        status = httpStatus;
+    }
+
     void takes(Duration time) {
         delay = time;
+    }
+
+    /** Models asked, in order, including the calls that failed. */
+    List<String> chatModels() {
+        return chatModels;
     }
 
     List<JsonNode> chatRequests() {
@@ -70,18 +89,22 @@ class FakeGemini {
 
     private void handle(HttpExchange exchange) throws IOException {
         var request = json.readTree(exchange.getRequestBody());
-        var isChat = exchange.getRequestURI().getPath().endsWith(":generateContent");
+        var path = exchange.getRequestURI().getPath();
+        var isChat = path.endsWith(":generateContent");
+        var fails = status != 200 && path.contains(failingModel) && remainingFailures.getAndDecrement() > 0;
+        var responseStatus = fails ? status : 200;
         if (isChat) {
             chatRequests.add(request);
+            chatModels.add(path.substring(path.lastIndexOf('/') + 1, path.lastIndexOf(':')));
         }
-        var body = status != 200 ? Map.of("error", Map.of("code", status, "message", "fake failure"))
+        var body = fails ? Map.of("error", Map.of("code", status, "message", "fake failure"))
                 : isChat ? chatResponse() : embeddingsResponse(request);
-        if (isChat || status != 200) {
+        if (isChat || fails) {
             pause();
         }
         var bytes = json.writeValueAsBytes(body);
         exchange.getResponseHeaders().add("Content-Type", "application/json");
-        exchange.sendResponseHeaders(status, bytes.length);
+        exchange.sendResponseHeaders(responseStatus, bytes.length);
         exchange.getResponseBody().write(bytes);
         exchange.close();
     }

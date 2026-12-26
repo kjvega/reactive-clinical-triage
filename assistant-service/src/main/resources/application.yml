@@ -36,7 +36,7 @@ spring:
               # Must match the size of the embedding column.
               dimensions: 768
     retry:
-      # The circuit breaker decides when to call again.
+      # GeminiClient decides when to call again.
       max-attempts: 1
   data:
     redis:
@@ -66,6 +66,7 @@ assistant:
     api-key: ${GEMINI_API_KEY:not-configured}
     base-url: https://generativelanguage.googleapis.com
     timeout: 10s
+    fallback-chat-model: ${GEMINI_FALLBACK_CHAT_MODEL:gemini-3.1-flash-lite}
   indexing:
     retry-interval: 30s
   search:
@@ -82,6 +83,8 @@ resilience4j:
         permitted-number-of-calls-in-half-open-state: 2
     instances:
       gemini-chat:
+        base-config: default
+      gemini-chat-fallback:
         base-config: default
       gemini-embeddings:
         base-config: default
