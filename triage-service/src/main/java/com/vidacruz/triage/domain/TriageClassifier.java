@@ -5,7 +5,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Set;
 
-/** Checks levels from most to least severe: the first match is final. */
+/** Evalúa los niveles del más grave al más leve: la primera coincidencia es definitiva. */
 public class TriageClassifier {
 
     private static final BigDecimal FEVER = new BigDecimal("38.0");
@@ -53,8 +53,8 @@ public class TriageClassifier {
     }
 
     /**
-     * Requires an exact match, ignoring accents and case. Searching for the word alone would lower the
-     * priority of clinical complaints such as "reacción a la vacunación".
+     * Exige una coincidencia exacta, sin importar tildes ni mayúsculas. Buscar solo la palabra bajaría la prioridad
+     * de quejas clínicas como "reacción a la vacunación".
      */
     private boolean isAdministrative(String chiefComplaint) {
         return ADMINISTRATIVE_COMPLAINTS.contains(normalize(chiefComplaint));

@@ -52,7 +52,7 @@ class PatientController {
     @PatchMapping("/{id}/estado")
     Mono<PatientResponse> changeStatus(
             @PathVariable UUID id, @Valid @RequestBody StatusChangeRequest request) {
-        return patients.changeStatus(id, request.estado())
+        return patients.changeStatus(id, request.status())
                 .map(patient -> PatientResponse.from(patient, clock.instant()));
     }
 }

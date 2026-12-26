@@ -1,6 +1,6 @@
 name: vidacruz
 
-# Default credentials are for local development only. Published ports accept connections from this computer only.
+# Las credenciales por defecto son solo para desarrollo local. Los puertos solo aceptan conexiones desde este equipo.
 services:
   postgres:
     image: pgvector/pgvector:0.8.7-pg17
@@ -18,7 +18,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # Creates the assistant database and then exits.
+  # Crea la base de datos del asistente y termina.
   assistant-db:
     image: pgvector/pgvector:0.8.7-pg17
     environment:
@@ -52,7 +52,7 @@ services:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
       test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
-      # Each check starts a JVM, so it only runs often until Kafka is ready.
+      # Cada comprobación arranca una JVM, así que solo es frecuente hasta que Kafka está listo.
       start_period: 90s
       start_interval: 3s
       interval: 60s
@@ -70,7 +70,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # Stands in for Slack: it logs every alert it receives.
+  # Hace de Slack: registra en su log cada alerta que recibe.
   alert-webhook:
     image: mendhak/http-https-echo:44
 

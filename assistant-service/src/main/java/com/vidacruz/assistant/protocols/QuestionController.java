@@ -1,5 +1,6 @@
 package com.vidacruz.assistant.protocols;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -11,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
-/** Component names in the request and response are the public JSON contract, which is in Spanish. */
 @RestController
 class QuestionController {
 
@@ -26,17 +26,20 @@ class QuestionController {
             description = "No incluyas datos de pacientes: la pregunta se envía a Gemini.")
     @PostMapping("/asistente/consulta")
     Mono<AnswerResponse> ask(@Valid @RequestBody QuestionRequest request) {
-        return assistant.answer(request.pregunta()).map(AnswerResponse::from);
+        return assistant.answer(request.question()).map(AnswerResponse::from);
     }
 
     record QuestionRequest(
             @NotBlank(message = "es obligatoria")
             @Size(max = 500, message = "debe tener como máximo 500 caracteres")
             @Schema(example = "¿Cuándo se administra el primer antibiótico en sepsis?")
-            String pregunta) {
+            @JsonProperty("pregunta")
+            String question) {
     }
 
-    record AnswerResponse(String respuesta, List<SourceResponse> fuentes) {
+    record AnswerResponse(
+            @JsonProperty("respuesta") String answer,
+            @JsonProperty("fuentes") List<SourceResponse> sources) {
 
         static AnswerResponse from(ProtocolAnswer answer) {
             var sources = answer.sources().stream()
@@ -46,6 +49,6 @@ class QuestionController {
         }
     }
 
-    record SourceResponse(String protocolo, String seccion) {
+    record SourceResponse(@JsonProperty("protocolo") String protocol, @JsonProperty("seccion") String section) {
     }
 }

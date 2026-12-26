@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
-/** Sends alerts to an incoming webhook that accepts Slack's {@code {"text": "..."}} format. */
+/** Envía las alertas a un webhook que acepta el formato {@code {"text": "..."}} de Slack. */
 @Component
 class AlertDispatcher {
 
@@ -57,7 +57,7 @@ class AlertDispatcher {
                 .timeout(SEND_TIMEOUT)
                 .then(Mono.defer(() -> alerts.markSent(alert.patientId())))
                 .onErrorResume(error -> {
-                    // The error message may contain the webhook URL, which is a secret.
+                    // El mensaje de error puede contener la URL del webhook, que es secreta.
                     log.warn("Alert for patient {} failed on attempt {} ({}); it will be retried",
                             alert.patientId(), alert.attempts(), error.getClass().getSimpleName());
                     return Mono.empty();

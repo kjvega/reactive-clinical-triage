@@ -29,13 +29,13 @@ class OpenApiConfig {
                         .description("Consulta de protocolos y estado de urgencias."
                                 + " Usa el botón Authorize para escribir la API key.")
                         .version("1"))
-                // Relative, because behind the gateway the service does not know its public address.
+                // Relativa, porque detrás del gateway el servicio no conoce su dirección pública.
                 .servers(List.of(new Server().url("/")))
                 .components(new Components().addSecuritySchemes(API_KEY, apiKey))
                 .addSecurityItem(new SecurityRequirement().addList(API_KEY));
     }
 
-    /** Spring looks for the Swagger UI files inside a JAR, which blocks the thread that serves the request. */
+    /** Spring busca los archivos de Swagger UI dentro de un JAR, y eso bloquea el hilo que atiende la petición. */
     @Bean
     WebFilter swaggerFilesOutsideEventLoop() {
         return (exchange, chain) -> {

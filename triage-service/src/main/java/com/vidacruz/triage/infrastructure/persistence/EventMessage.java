@@ -1,5 +1,6 @@
 package com.vidacruz.triage.infrastructure.persistence;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vidacruz.triage.domain.ClinicalEvent;
 import com.vidacruz.triage.domain.PatientStatus;
 import com.vidacruz.triage.domain.TriageLevel;
@@ -7,18 +8,18 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Public event contract; component names are its JSON fields. It leaves out the name, complaint and
- * vital signs so that personal data does not spread to other services.
+ * Contrato público de los eventos. No incluye el nombre, la queja ni los signos vitales, para no difundir datos
+ * personales a otros servicios.
  */
 record EventMessage(
-        int versionEsquema,
-        UUID eventoId,
-        String tipo,
-        UUID pacienteId,
-        long versionPaciente,
-        TriageLevel nivel,
-        PatientStatus estado,
-        Instant ocurridoEn) {
+        @JsonProperty("versionEsquema") int schemaVersion,
+        @JsonProperty("eventoId") UUID eventId,
+        @JsonProperty("tipo") String type,
+        @JsonProperty("pacienteId") UUID patientId,
+        @JsonProperty("versionPaciente") long patientVersion,
+        @JsonProperty("nivel") TriageLevel level,
+        @JsonProperty("estado") PatientStatus status,
+        @JsonProperty("ocurridoEn") Instant occurredAt) {
 
     private static final int SCHEMA_VERSION = 1;
 

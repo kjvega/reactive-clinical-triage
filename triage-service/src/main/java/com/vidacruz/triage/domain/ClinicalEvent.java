@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-/** A clinical change of a patient. Both the audit entry and the message for other services come from it. */
+/** Un cambio clínico de un paciente. De él salen la entrada de auditoría y el mensaje para otros servicios. */
 public record ClinicalEvent(
         UUID id,
         EventType type,
@@ -23,7 +23,7 @@ public record ClinicalEvent(
         return statusEntry(current, Optional.of(previous.status()));
     }
 
-    /** Escalating sets a flag: the patient keeps waiting in the same status. */
+    /** Escalar activa una marca: el paciente sigue esperando en el mismo estado. */
     public static ClinicalEvent escalation(Patient patient, Instant occurredAt) {
         return new ClinicalEvent(
                 UUID.randomUUID(),

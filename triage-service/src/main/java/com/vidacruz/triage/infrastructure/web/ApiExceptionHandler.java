@@ -1,5 +1,6 @@
 package com.vidacruz.triage.infrastructure.web;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.vidacruz.triage.application.PatientNotFoundException;
@@ -9,6 +10,7 @@ import com.vidacruz.triage.reports.InvalidReportRangeException;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -34,8 +36,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-    /** Component names are the public JSON contract, which is in Spanish. */
-    record FieldViolation(String campo, String mensaje) {
+    record FieldViolation(@JsonProperty("campo") String field, @JsonProperty("mensaje") String message) {
     }
 
     @ExceptionHandler
@@ -69,8 +70,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected Mono<ResponseEntity<Object>> handleWebExchangeBindException(
             WebExchangeBindException error, HttpHeaders headers, HttpStatusCode status, ServerWebExchange exchange) {
         var violations = error.getFieldErrors().stream()
-                .map(field -> new FieldViolation(field.getField(), field.getDefaultMessage()))
-                .sorted(Comparator.comparing(FieldViolation::campo))
+                .map(field -> new FieldViolation(
+                        jsonName(error.getTarget(), field.getField()), field.getDefaultMessage()))
+                .sorted(Comparator.comparing(FieldViolation::field))
                 .toList();
         return handleExceptionInternal(error, invalidData(violations), headers, status, exchange);
     }
@@ -114,5 +116,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 HttpStatus.BAD_REQUEST, "La solicitud contiene datos inválidos");
         problem.setProperty("errores", violations);
         return problem;
+    }
+
+    /** La validación informa el nombre de la variable Java, pero el cliente conoce el del JSON. */
+    private static String jsonName(Object request, String property) {
+        return Arrays.stream(request.getClass().getRecordComponents())
+                .filter(component -> component.getName().equals(property))
+                .map(component -> component.getAccessor().getAnnotation(JsonProperty.class))
+                .filter(Objects::nonNull)
+                .map(JsonProperty::value)
+                .findFirst()
+                .orElse(property);
     }
 }

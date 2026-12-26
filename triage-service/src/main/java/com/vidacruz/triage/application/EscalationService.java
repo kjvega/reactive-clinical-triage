@@ -30,7 +30,7 @@ public class EscalationService {
         this.batchSize = batchSize;
     }
 
-    /** Escalates patients whose maximum waiting time has passed and returns them. */
+    /** Escala a los pacientes que superaron su tiempo máximo de espera y los devuelve. */
     @Transactional
     public Mono<List<Patient>> escalateOverdue() {
         return Mono.fromSupplier(() -> clock.instant().truncatedTo(ChronoUnit.MICROS))

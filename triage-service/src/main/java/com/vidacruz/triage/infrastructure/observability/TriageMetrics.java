@@ -7,14 +7,14 @@ import java.util.EnumMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Recorded by the callers of the services, once their transaction has been committed. */
+/** Las registra quien llama a los servicios, una vez confirmada la transacción. */
 @Component
 public class TriageMetrics {
 
     private final Map<TriageLevel, Counter> classified = new EnumMap<>(TriageLevel.class);
     private final Map<TriageLevel, Counter> escalated = new EnumMap<>(TriageLevel.class);
 
-    /** Creates every counter at startup, so that a level without patients shows zero instead of nothing. */
+    /** Crea todos los contadores al arrancar, para que un nivel sin pacientes muestre cero en lugar de nada. */
     TriageMetrics(MeterRegistry registry) {
         for (var level : TriageLevel.values()) {
             classified.put(level, Counter.builder("triage.patients.classified")

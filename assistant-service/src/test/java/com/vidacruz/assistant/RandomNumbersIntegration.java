@@ -4,8 +4,8 @@ import reactor.blockhound.BlockHound;
 import reactor.blockhound.integration.BlockHoundIntegration;
 
 /**
- * On Linux, random numbers such as those of a UUID are read from {@code /dev/urandom}. BlockHound sees a file
- * being read, but that device never waits.
+ * En Linux, los números aleatorios, como los de un UUID, se leen de {@code /dev/urandom}. BlockHound ve la lectura
+ * de un archivo, pero ese dispositivo nunca espera.
  */
 public class RandomNumbersIntegration implements BlockHoundIntegration {
 

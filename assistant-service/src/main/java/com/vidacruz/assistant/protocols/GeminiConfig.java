@@ -14,9 +14,9 @@ import org.springframework.context.annotation.Configuration;
 class GeminiConfig {
 
     /**
-     * Replaces the client of Spring AI, which has no timeout: a slow Gemini would hold its threads forever.
-     * It does not retry either, because {@link GeminiClient} decides when to call again. Limiting the attempts to
-     * one is not enough: the client would still sleep for over a second before reporting the last error.
+     * Sustituye al cliente de Spring AI, que no tiene tiempo límite: un Gemini lento retendría sus hilos para
+     * siempre. Tampoco reintenta, porque {@link GeminiClient} decide cuándo volver a llamar. Limitar los intentos a
+     * uno no basta: el cliente dormiría más de un segundo antes de informar el último error.
      */
     @Bean
     Client geminiHttpClient(GeminiProperties properties) {

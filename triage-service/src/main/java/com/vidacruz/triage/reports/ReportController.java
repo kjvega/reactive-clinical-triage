@@ -1,5 +1,6 @@
 package com.vidacruz.triage.reports;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vidacruz.triage.domain.TriageLevel;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -13,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Mono;
 
-/** Component names in the response are the public JSON contract, which is in Spanish. */
 @RestController
 class ReportController {
 
@@ -36,16 +36,19 @@ class ReportController {
                 .map(hours -> new OperationReportResponse(range.from(), range.to(), hours));
     }
 
-    record OperationReportResponse(Instant desde, Instant hasta, List<HourResponse> horas) {
+    record OperationReportResponse(
+            @JsonProperty("desde") Instant from,
+            @JsonProperty("hasta") Instant to,
+            @JsonProperty("horas") List<HourResponse> hours) {
     }
 
     record HourResponse(
-            Instant hora,
-            long totalPacientes,
-            Map<TriageLevel, Long> pacientesPorNivel,
-            long pacientesAtendidos,
-            BigDecimal esperaPromedioMinutos,
-            BigDecimal esperaP95Minutos) {
+            @JsonProperty("hora") Instant hour,
+            @JsonProperty("totalPacientes") long totalPatients,
+            @JsonProperty("pacientesPorNivel") Map<TriageLevel, Long> patientsByLevel,
+            @JsonProperty("pacientesAtendidos") long attendedPatients,
+            @JsonProperty("esperaPromedioMinutos") BigDecimal averageWaitMinutes,
+            @JsonProperty("esperaP95Minutos") BigDecimal p95WaitMinutes) {
 
         static HourResponse from(HourlyOperation operation) {
             var byLevel = new EnumMap<TriageLevel, Long>(TriageLevel.class);

@@ -12,7 +12,7 @@ class EventTopic {
 
     static final String NAME = "triaje.eventos";
 
-    /** Events never expire, so that other services can rebuild their views from scratch. */
+    /** Los eventos no caducan, para que otros servicios puedan reconstruir sus vistas desde cero. */
     @Bean
     NewTopic eventTopicDefinition(
             @Value("${triage.topic.partitions}") int partitions, @Value("${triage.topic.replicas}") int replicas) {

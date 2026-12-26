@@ -47,7 +47,7 @@ spec:
                 secretKeyRef:
                   name: triage-secrets
                   key: DB_PASSWORD
-            # The volume root holds lost+found, and PostgreSQL requires an empty directory.
+            # La raíz del volumen contiene lost+found, y PostgreSQL exige un directorio vacío.
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           readinessProbe:

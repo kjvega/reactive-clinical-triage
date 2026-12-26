@@ -1,5 +1,5 @@
--- Creates the assistant database in the shared PostgreSQL server. Safe to run again.
--- Reads the password from the ASSISTANT_DB_PASSWORD environment variable.
+-- Crea la base de datos del asistente en el servidor PostgreSQL compartido. Se puede repetir sin riesgo.
+-- Lee la contraseña de la variable de entorno ASSISTANT_DB_PASSWORD.
 \set ON_ERROR_STOP on
 \getenv password ASSISTANT_DB_PASSWORD
 
@@ -10,7 +10,7 @@ ALTER ROLE assistant PASSWORD :'password';
 SELECT 'CREATE DATABASE assistant OWNER assistant'
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'assistant') \gexec
 
--- Each service can only reach its own data.
+-- Cada servicio solo puede acceder a sus propios datos.
 REVOKE CONNECT ON DATABASE triage FROM PUBLIC;
 REVOKE CONNECT ON DATABASE assistant FROM PUBLIC;
 

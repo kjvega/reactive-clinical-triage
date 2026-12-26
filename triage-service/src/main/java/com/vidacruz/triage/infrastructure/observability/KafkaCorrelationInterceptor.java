@@ -7,7 +7,7 @@ import org.slf4j.MDC;
 import org.springframework.kafka.listener.RecordInterceptor;
 import org.springframework.stereotype.Component;
 
-/** Continues, while a message is processed, the correlation id of the request that caused it. */
+/** Mientras se procesa un mensaje, mantiene el identificador de correlación de la petición que lo causó. */
 @Component
 class KafkaCorrelationInterceptor implements RecordInterceptor<Object, Object> {
 

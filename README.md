@@ -219,9 +219,13 @@ docs/adr/            Decisiones de arquitectura
 
 ## Convención de idioma
 
-El código, la base de datos y la configuración están en inglés. El contrato público está en español:
-rutas, campos JSON, estados, niveles, eventos y mensajes al usuario. Los objetos que representan ese
-contrato (`*Request`, `*Response` y `EventMessage`) conservan los nombres en español.
+El código, la base de datos y la configuración están en inglés; los comentarios y la documentación, en
+español. El contrato público también está en español: rutas, campos JSON, estados, niveles, eventos y mensajes
+al usuario. En el código, `@JsonProperty` une cada variable en inglés con su campo JSON. Los valores de los
+estados y los niveles (`EN_CONSULTA`, `CRITICO`) se escriben igual en el código, la base de datos y el JSON.
+
+Las migraciones SQL ya aplicadas conservan sus comentarios en inglés, porque Flyway rechaza cualquier cambio
+en ellas.
 
 ## Salud
 

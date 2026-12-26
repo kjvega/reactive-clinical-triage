@@ -15,8 +15,8 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 
 /**
- * Blocks the Kafka consumer thread, never the event loop. This keeps the events of each patient in order
- * and, if Redis is slow, leaves the backlog in Kafka instead of memory.
+ * Bloquea el hilo del consumidor de Kafka, nunca el event loop. Así los eventos de cada paciente conservan su orden
+ * y, si Redis va lento, lo pendiente se acumula en Kafka y no en memoria.
  */
 @Component
 class TriageEventListener implements ConsumerSeekAware {
@@ -39,10 +39,10 @@ class TriageEventListener implements ConsumerSeekAware {
             throws JsonProcessingException {
         var event = json.readValue(message, PatientEvent.class);
         view.apply(event, partition).block(REDIS_TIMEOUT);
-        log.info("Processed version {} of patient {}", event.versionPaciente(), event.pacienteId());
+        log.info("Processed version {} of patient {}", event.patientVersion(), event.patientId());
     }
 
-    /** Kafka remembers what was read even if Redis lost it, so partitions without data are read again. */
+    /** Kafka recuerda lo leído aunque Redis lo haya perdido; por eso se releen las particiones sin datos. */
     @Override
     public void onPartitionsAssigned(Map<TopicPartition, Long> assignments, ConsumerSeekCallback callback) {
         var toRebuild = assignments.keySet().stream()
@@ -54,7 +54,7 @@ class TriageEventListener implements ConsumerSeekAware {
         }
     }
 
-    /** If Redis does not answer, reading everything again is safe because old events are ignored. */
+    /** Si Redis no responde, releer todo es seguro, porque los eventos antiguos se ignoran. */
     private boolean hasDataFrom(int partition) {
         return Boolean.TRUE.equals(view.hasDataFrom(partition).onErrorReturn(false).block(REDIS_TIMEOUT));
     }

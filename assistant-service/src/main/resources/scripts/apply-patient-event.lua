@@ -1,5 +1,5 @@
--- KEYS: patient, active patients per level, partition marker
--- ARGV: patient version, level, "1" if the patient is active, seconds to remember a discharged patient
+-- KEYS: paciente, pacientes activos por nivel, marca de la partición
+-- ARGV: versión del paciente, nivel, "1" si está activo, segundos que se recuerda a un paciente dado de alta
 redis.call('SET', KEYS[3], '1')
 
 local lastVersion = tonumber(redis.call('HGET', KEYS[1], 'version') or '0')

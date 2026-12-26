@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
-/** The only clinical content that the assistant may use. */
+/** El único contenido clínico que puede usar el asistente. */
 @Component
 class ProtocolCorpus {
 

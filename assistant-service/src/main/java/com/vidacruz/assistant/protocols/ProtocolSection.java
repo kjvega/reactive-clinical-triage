@@ -2,7 +2,7 @@ package com.vidacruz.assistant.protocols;
 
 record ProtocolSection(String protocol, String title, String section, String content) {
 
-    /** What the model reads and may quote. The heading matters: it says if something is contraindicated. */
+    /** Lo que el modelo lee y puede citar. El encabezado importa: indica si algo está contraindicado. */
     String citableText() {
         return heading() + content;
     }
@@ -11,7 +11,7 @@ record ProtocolSection(String protocol, String title, String section, String con
         return title + ". " + section + ": ";
     }
 
-    /** The title gives context to sections whose content does not name the disease. */
+    /** El título da contexto a las secciones cuyo contenido no nombra la enfermedad. */
     String searchableText() {
         return title + "\n" + section + "\n" + content;
     }

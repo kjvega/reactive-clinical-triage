@@ -3,7 +3,7 @@ package com.vidacruz.triage.reports;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Waiting times are null when none of the patients registered in that hour has entered consultation. */
+/** Los tiempos de espera son nulos si ningún paciente registrado en esa hora entró a consulta. */
 record HourlyOperation(
         Instant hour,
         long total,

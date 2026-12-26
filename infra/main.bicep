@@ -50,7 +50,7 @@ resource cluster 'Microsoft.ContainerService/managedClusters@2024-09-01' = {
   }
 }
 
-// Lets the nodes pull images without storing registry credentials.
+// Permite que los nodos descarguen imágenes sin guardar credenciales del registro.
 resource pullImages 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(registry.id, cluster.id, acrPullRoleId)
   scope: registry

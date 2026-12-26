@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Creates or updates the Azure resources and deploys the current commit. Safe to run again.
-# Requires an active `az login`, Docker and kubectl.
+# Crea o actualiza los recursos de Azure y despliega el commit actual. Se puede repetir sin riesgo.
+# Necesita una sesión activa de `az login`, Docker y kubectl.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -33,7 +33,7 @@ done
 mkdir -p "$(dirname "$KUBECONFIG")"
 az aks get-credentials --resource-group "$GROUP" --name "$CLUSTER" --file "$KUBECONFIG" --overwrite-existing
 
-# Adds a value to a secret only if it is missing: changing a database password would lock out its data.
+# Añade un valor a un secreto solo si falta: cambiar la contraseña de una base de datos impediría acceder a ella.
 ensure_secret() {
     local secret=$1 key=$2 value=$3
     if [ -z "$(kubectl get secret "$secret" --ignore-not-found --output name)" ]; then
@@ -48,7 +48,7 @@ ensure_secret triage-secrets TRIAGE_API_KEY "$(openssl rand -hex 24)"
 ensure_secret assistant-secrets DB_PASSWORD "$(openssl rand -hex 24)"
 ensure_secret assistant-secrets ASSISTANT_API_KEY "$(openssl rand -hex 24)"
 
-# These come from external providers, so a value given here always replaces the previous one.
+# Vienen de proveedores externos, así que el valor indicado aquí siempre sustituye al anterior.
 if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
     kubectl patch secret triage-secrets --patch "{\"stringData\": {\"ALERT_WEBHOOK_URL\": \"$ALERT_WEBHOOK_URL\"}}"
 fi
@@ -63,7 +63,7 @@ apply() {
 
 apply infra/k8s/postgres.yaml
 kubectl rollout status statefulset/postgres --timeout=5m
-# The password travels through standard input, so that it never appears in a list of processes.
+# La contraseña viaja por la entrada estándar, para que nunca aparezca en la lista de procesos.
 {
     kubectl get secret assistant-secrets --output "jsonpath={.data.DB_PASSWORD}" | base64 --decode
     echo

@@ -17,8 +17,8 @@ class OutboxRepository {
     }
 
     /**
-     * Holds the lock until the transaction ends. If several replicas published at once, the messages of
-     * one patient could arrive out of order.
+     * Mantiene el bloqueo hasta que termina la transacción. Si varias réplicas publicaran a la vez, los mensajes de
+     * un paciente podrían llegar desordenados.
      */
     Mono<Boolean> acquirePublishingLock() {
         return database.sql("SELECT pg_try_advisory_xact_lock(:lock)")

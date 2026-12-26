@@ -107,7 +107,7 @@ class AlertsIT {
         assertThat(sentAlerts()).isEqualTo(1);
     }
 
-    /** Waits for a later marker event, so that every previous event has already been processed. */
+    /** Espera un evento marcador posterior, para que todos los anteriores ya se hayan procesado. */
     private void awaitAlertAndDrain(UUID id) {
         kafka.send("triaje.eventos", id.toString(), "not json").join();
         publish(id, "paciente_alta");

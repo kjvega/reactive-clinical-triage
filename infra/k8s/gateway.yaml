@@ -1,4 +1,4 @@
-# Single public entry point. Caddy gets and renews the TLS certificate by itself.
+# Única entrada pública. Caddy obtiene y renueva solo el certificado TLS.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -56,7 +56,7 @@ metadata:
   name: gateway
 spec:
   replicas: 1
-  # The certificate volume can only be attached to one pod.
+  # El volumen del certificado solo se puede montar en un pod.
   strategy:
     type: Recreate
   selector:
@@ -102,7 +102,7 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
-              # The caddy binary carries this file capability and cannot be executed without it.
+              # El binario de Caddy lleva esta capability y no se puede ejecutar sin ella.
               add: ["NET_BIND_SERVICE"]
           volumeMounts:
             - name: config

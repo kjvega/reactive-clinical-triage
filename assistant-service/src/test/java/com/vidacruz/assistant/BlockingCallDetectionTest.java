@@ -7,7 +7,7 @@ import reactor.blockhound.BlockingOperationError;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-/** Proves that the detector is active; otherwise the other tests could hide a blocking call. */
+/** Demuestra que el detector está activo; si no, las demás pruebas podrían ocultar una llamada bloqueante. */
 class BlockingCallDetectionTest {
 
     @Test

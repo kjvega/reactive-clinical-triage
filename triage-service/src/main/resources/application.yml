@@ -5,10 +5,10 @@ spring:
     locale: es
     locale-resolver: fixed
   autoconfigure:
-    # Creates a user with a generated password, but the only credential here is the API key.
+    # Crea un usuario con una contraseña generada, pero aquí la única credencial es la API key.
     exclude: org.springframework.boot.autoconfigure.security.reactive.ReactiveUserDetailsServiceAutoConfiguration
   reactor:
-    # Copies the correlation id from the Reactor context to the logs.
+    # Copia el identificador de correlación del contexto de Reactor a los logs.
     context-propagation: auto
   r2dbc:
     url: r2dbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
@@ -17,7 +17,7 @@ spring:
     pool:
       max-size: 10
       max-acquire-time: 3s
-  # Flyway uses JDBC, but it only migrates at startup, before accepting traffic.
+  # Flyway usa JDBC, pero solo migra al arrancar, antes de aceptar tráfico.
   flyway:
     url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
     user: ${DB_USER}
@@ -25,7 +25,7 @@ spring:
   task:
     scheduling:
       pool:
-        # One thread per task, so that a slow Kafka or webhook never delays escalations.
+        # Un hilo por tarea, para que un Kafka o un webhook lentos nunca retrasen los escalamientos.
         size: 3
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
@@ -37,7 +37,7 @@ spring:
       enable-auto-commit: false
       max-poll-records: 50
       properties:
-        # Finds the topic soon even if it is created after this service starts.
+        # Encuentra pronto el topic aunque se cree después de arrancar este servicio.
         metadata.max.age.ms: 10000
     producer:
       acks: all
@@ -49,9 +49,9 @@ spring:
         linger.ms: 0
   jackson:
     deserialization:
-      # A status must arrive by name, not by its position in the enum.
+      # El estado debe llegar por su nombre, no por su posición en el enum.
       fail-on-numbers-for-enums: true
-      # Prevents a clinical value such as 89.9 from being silently truncated to 89.
+      # Evita que un valor clínico como 89.9 se trunque a 89 sin avisar.
       accept-float-as-int: false
 
 server:
@@ -79,10 +79,10 @@ triage:
     NO_URGENTE_2: ${SLA_NO_URGENTE_2:120m}
 
 springdoc:
-  # Generates the documentation at startup, because doing it blocks. It is cached for each language.
+  # Genera la documentación al arrancar, porque hacerlo bloquea. Se guarda en caché por idioma.
   pre-loading-enabled: true
   pre-loading-locales: es
-  # Under the service path, so that the gateway also exposes them.
+  # Dentro de la ruta del servicio, para que el gateway también las exponga.
   api-docs:
     path: /triage/docs/openapi
   swagger-ui:

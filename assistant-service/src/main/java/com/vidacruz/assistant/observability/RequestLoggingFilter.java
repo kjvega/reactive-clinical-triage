@@ -12,7 +12,10 @@ import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
-/** Gives each request a correlation id and logs its result. It runs first to cover rejected requests too. */
+/**
+ * Asigna a cada petición un identificador de correlación y registra su resultado. Va primero para incluir también
+ * las rechazadas.
+ */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class RequestLoggingFilter implements WebFilter {

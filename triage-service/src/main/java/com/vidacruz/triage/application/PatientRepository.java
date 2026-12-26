@@ -12,11 +12,11 @@ public interface PatientRepository {
 
     Mono<Patient> find(UUID id);
 
-    /** Locks the patient until the transaction ends so that its changes happen one at a time. */
+    /** Bloquea al paciente hasta que termina la transacción, para que sus cambios ocurran de uno en uno. */
     Mono<Patient> findForUpdate(UUID id);
 
     Mono<Void> updateStatus(Patient patient);
 
-    /** Marks as escalated the patients still waiting whose deadline is before {@code now}. */
+    /** Marca como escalados a los pacientes que siguen esperando y cuyo plazo venció antes de {@code now}. */
     Mono<List<Patient>> escalateOverdue(Instant now, int limit);
 }

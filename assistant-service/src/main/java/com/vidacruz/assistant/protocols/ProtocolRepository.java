@@ -8,7 +8,7 @@ import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Mono;
 
-/** Uses R2DBC because the pgvector store included in Spring AI relies on blocking JDBC. */
+/** Usa R2DBC porque el almacén de pgvector que trae Spring AI depende de JDBC, que es bloqueante. */
 @Repository
 class ProtocolRepository {
 
@@ -48,7 +48,7 @@ class ProtocolRepository {
                 .then();
     }
 
-    /** Exact search by cosine similarity: an approximate index only pays off with thousands of sections. */
+    /** Búsqueda exacta por similitud coseno: un índice aproximado solo compensa con miles de secciones. */
     Mono<List<ProtocolSection>> findSimilar(float[] question, double minSimilarity, int limit) {
         return database.sql("""
                         SELECT protocol, title, section, content

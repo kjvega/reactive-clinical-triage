@@ -75,7 +75,7 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-google-genai</artifactId>
             <exclusions>
-                <!-- Not used: the service calls the chat model directly. -->
+                <!-- No se usa: el servicio llama directamente al modelo de chat. -->
                 <exclusion>
                     <groupId>org.springframework.ai</groupId>
                     <artifactId>spring-ai-autoconfigure-model-chat-client</artifactId>

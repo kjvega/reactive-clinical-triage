@@ -25,7 +25,7 @@ spec:
         app: kafka
     spec:
       automountServiceAccountToken: false
-      # Kubernetes would inject KAFKA_* variables for the service, and the image reads them as settings.
+      # Kubernetes inyectaría variables KAFKA_* para el servicio, y la imagen las leería como configuración.
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true
@@ -62,7 +62,7 @@ spec:
               value: "1"
             - name: KAFKA_AUTO_CREATE_TOPICS_ENABLE
               value: "false"
-            # A subdirectory, because Kafka rejects the lost+found directory at the volume root.
+            # Un subdirectorio, porque Kafka rechaza el directorio lost+found de la raíz del volumen.
             - name: KAFKA_LOG_DIRS
               value: /var/lib/kafka/data/logs
             - name: KAFKA_HEAP_OPTS

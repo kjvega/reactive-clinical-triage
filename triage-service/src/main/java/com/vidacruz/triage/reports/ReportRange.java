@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 
-/** Includes {@code from} and excludes {@code to}. */
+/** Incluye {@code from} y excluye {@code to}. */
 record ReportRange(Instant from, Instant to) {
 
     private static final DateTimeFormatter ISO_DATE_WITH_OPTIONAL_TIME = new DateTimeFormatterBuilder()
@@ -32,8 +32,8 @@ record ReportRange(Instant from, Instant to) {
     }
 
     /**
-     * Accepts ISO 8601 dates and date-times, in UTC if they have no offset. A final date without a time
-     * includes that whole day.
+     * Acepta fechas ISO 8601 con o sin hora, en UTC si no indican zona. Una fecha final sin hora incluye ese día
+     * completo.
      */
     static ReportRange parse(String from, String to) {
         return new ReportRange(parse("desde", from, 0), parse("hasta", to, 1));

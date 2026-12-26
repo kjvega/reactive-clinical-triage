@@ -1,5 +1,6 @@
 package com.vidacruz.triage.alerts;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Operation;
 import java.time.Instant;
 import java.util.UUID;
@@ -24,9 +25,13 @@ class AlertController {
         return alerts.latest(MAX_RESULTS).map(AlertResponse::from);
     }
 
-    /** Component names are the public JSON contract, which is in Spanish. */
     record AlertResponse(
-            UUID pacienteId, String nivel, Instant escaladoEn, boolean enviada, Instant enviadaEn, int intentos) {
+            @JsonProperty("pacienteId") UUID patientId,
+            @JsonProperty("nivel") String level,
+            @JsonProperty("escaladoEn") Instant escalatedAt,
+            @JsonProperty("enviada") boolean sent,
+            @JsonProperty("enviadaEn") Instant sentAt,
+            @JsonProperty("intentos") int attempts) {
 
         static AlertResponse from(Alert alert) {
             return new AlertResponse(

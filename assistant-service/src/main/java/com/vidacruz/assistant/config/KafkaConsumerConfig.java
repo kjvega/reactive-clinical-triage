@@ -9,7 +9,7 @@ import org.springframework.util.backoff.ExponentialBackOff;
 @Configuration(proxyBeanMethods = false)
 class KafkaConsumerConfig {
 
-    /** Retries without limit while a dependency is down, but skips and logs a message that cannot be read. */
+    /** Reintenta sin límite mientras una dependencia esté caída, pero salta y registra los mensajes ilegibles. */
     @Bean
     DefaultErrorHandler kafkaErrorHandler() {
         var backOff = new ExponentialBackOff(500, 2);

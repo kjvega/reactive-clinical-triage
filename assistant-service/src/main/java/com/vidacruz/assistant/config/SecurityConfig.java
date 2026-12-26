@@ -35,7 +35,7 @@ class SecurityConfig {
             ServerHttpSecurity http, @Value("${assistant.api-key}") String apiKey, ObjectMapper json) {
         var unauthorized = unauthorizedResponse(json);
         return http
-                // Without sessions or cookies there is no CSRF risk.
+                // Sin sesiones ni cookies no hay riesgo de CSRF.
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
                 .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
@@ -66,7 +66,7 @@ class SecurityConfig {
         var expected = apiKey.getBytes(StandardCharsets.UTF_8);
         return request -> {
             var received = request.getCredentials().toString().getBytes(StandardCharsets.UTF_8);
-            // Constant-time comparison, so that timing does not reveal how many characters match.
+            // Comparación en tiempo constante, para que la duración no revele cuántos caracteres coinciden.
             if (!MessageDigest.isEqual(expected, received)) {
                 return Mono.error(new BadCredentialsException("Invalid API key"));
             }

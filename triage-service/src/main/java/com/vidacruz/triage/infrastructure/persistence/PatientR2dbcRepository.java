@@ -36,7 +36,7 @@ class PatientR2dbcRepository implements PatientRepository {
             WHERE id = :id
             """;
 
-    /** Skips locked rows: whoever holds the lock is already escalating that patient or changing its status. */
+    /** Salta las filas bloqueadas: quien tiene el bloqueo ya está escalando a ese paciente o cambiando su estado. */
     private static final String ESCALATE_OVERDUE = """
             UPDATE patients SET escalated = true, version = version + 1
             WHERE id IN (

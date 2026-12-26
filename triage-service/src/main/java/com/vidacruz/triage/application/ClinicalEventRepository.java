@@ -5,6 +5,6 @@ import reactor.core.publisher.Mono;
 
 public interface ClinicalEventRepository {
 
-    /** Stores the audit entry and leaves the message pending to be published. */
+    /** Guarda la entrada de auditoría y deja el mensaje pendiente de publicar. */
     Mono<Void> save(ClinicalEvent event);
 }

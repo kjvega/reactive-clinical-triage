@@ -6,8 +6,8 @@ import java.util.regex.Pattern;
 import org.slf4j.MDC;
 
 /**
- * Identifies everything caused by one request, across threads and services. It travels in the Reactor
- * context, and Reactor copies it to the logging context of each thread.
+ * Identifica todo lo que provoca una petición, entre hilos y servicios. Viaja en el contexto de Reactor, que lo
+ * copia al contexto de logs de cada hilo.
  */
 public final class CorrelationId {
 
@@ -29,7 +29,7 @@ public final class CorrelationId {
         return UUID.randomUUID().toString();
     }
 
-    /** Does not trust a received value, because it ends up in the logs. */
+    /** No confía en el valor recibido, porque termina en los logs. */
     static String acceptOrCreate(String received) {
         return received != null && VALID.matcher(received).matches() ? received : create();
     }

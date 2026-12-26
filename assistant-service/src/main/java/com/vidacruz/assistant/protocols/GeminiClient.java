@@ -30,7 +30,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 import reactor.util.retry.Retry;
 
-/** Every call to Gemini goes through here. Any failure is reported as {@link LlmUnavailableException}. */
+/** Todas las llamadas a Gemini pasan por aquí. Cualquier fallo se informa como {@link LlmUnavailableException}. */
 @Component
 class GeminiClient {
 
@@ -76,8 +76,8 @@ class GeminiClient {
     }
 
     /**
-     * Returns a JSON document that follows the schema, or an empty text if Gemini gives no answer. If the main
-     * model is unavailable, asks another one, which has its own capacity and quota.
+     * Devuelve un JSON que cumple el esquema, o un texto vacío si Gemini no da respuesta. Si el modelo principal no
+     * está disponible, pregunta a otro, que tiene capacidad y cuota propias.
      */
     Mono<String> generateJson(String instructions, String message, String schema) {
         var messages = List.<Message>of(new SystemMessage(instructions), new UserMessage(message));
@@ -107,7 +107,7 @@ class GeminiClient {
         return protect(embeddingsBreaker, () -> embeddings.call(request).getResult().getOutput());
     }
 
-    /** Measures only real calls: those rejected by the circuit breaker or the bulkhead have no latency. */
+    /** Mide solo las llamadas reales: las que rechaza el circuit breaker o el bulkhead no tienen latencia. */
     private <T> T measure(String operation, Callable<T> call) throws Exception {
         var sample = Timer.start(metrics);
         var outcome = "error";
@@ -126,9 +126,9 @@ class GeminiClient {
     }
 
     /**
-     * Spring AI blocks while it waits, so it runs outside the event loop. The bulkhead goes last: rejecting
-     * a call because too many are running says nothing about the health of Gemini. The retry goes before the
-     * circuit breaker, which therefore counts a call as failed only if the retry fails too.
+     * Spring AI bloquea mientras espera, así que se ejecuta fuera del event loop. El bulkhead va al final: rechazar
+     * una llamada porque hay demasiadas en curso no dice nada del estado de Gemini. El reintento va antes del
+     * circuit breaker, que así cuenta un fallo solo si el reintento también falla.
      */
     private <T> Mono<T> protect(CircuitBreaker breaker, Callable<T> call) {
         return Mono.fromCallable(() -> measure(breaker.getName(), call))
@@ -142,7 +142,7 @@ class GeminiClient {
                 .onErrorMap(LlmUnavailableException::new);
     }
 
-    /** These errors are usually brief. Repeating a slow call or one over the quota would only make things worse. */
+    /** Estos errores suelen ser breves. Repetir una llamada lenta o sin cuota solo empeoraría la situación. */
     private static boolean isServerError(Throwable error) {
         return NestedExceptionUtils.getMostSpecificCause(error) instanceof ServerException;
     }

@@ -1,5 +1,6 @@
 package com.vidacruz.assistant.emergency;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,8 +22,9 @@ class EmergencyController {
         return view.activePatients().map(EmergencyStatusResponse::from);
     }
 
-    /** Component names are the public JSON contract, which is in Spanish. */
-    record EmergencyStatusResponse(long totalActivos, Map<TriageLevel, Long> activosPorNivel) {
+    record EmergencyStatusResponse(
+            @JsonProperty("totalActivos") long totalActive,
+            @JsonProperty("activosPorNivel") Map<TriageLevel, Long> activeByLevel) {
 
         static EmergencyStatusResponse from(Map<TriageLevel, Long> activePatients) {
             var total = activePatients.values().stream().mapToLong(Long::longValue).sum();

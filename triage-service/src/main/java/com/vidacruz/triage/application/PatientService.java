@@ -65,7 +65,7 @@ public class PatientService {
         return Patient.register(intake, level, slaPolicy.forLevel(level), now());
     }
 
-    /** PostgreSQL stores microseconds; without truncating, the response and the database would differ. */
+    /** PostgreSQL guarda microsegundos; sin truncar, la respuesta y la base de datos no coincidirían. */
     private Instant now() {
         return clock.instant().truncatedTo(ChronoUnit.MICROS);
     }

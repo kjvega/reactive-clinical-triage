@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
 
-/** Answers questions using only the protocols, or says that none of them covers the question. */
+/** Responde usando solo los protocolos, o dice que ninguno cubre la pregunta. */
 @Service
 class ProtocolAssistant {
 
@@ -55,7 +55,7 @@ class ProtocolAssistant {
                         : answerFrom(sections, question));
     }
 
-    /** A second attempt usually fixes a badly copied quote. After that, no answer is better than a wrong one. */
+    /** Un segundo intento suele corregir una cita mal copiada. Después, es mejor no responder que responder mal. */
     private Mono<ProtocolAnswer> answerFrom(List<ProtocolSection> sections, String question) {
         var sources = label(sections);
         return gemini.generateJson(instructions, message(sources, question), AnswerVerifier.SCHEMA)

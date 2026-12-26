@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-/** Keeps the search index equal to the corpus. Only new or modified sections are sent to Gemini. */
+/** Mantiene el índice de búsqueda igual al corpus. Solo envía a Gemini las secciones nuevas o modificadas. */
 @Component
 class ProtocolIndexer {
 
@@ -37,14 +37,14 @@ class ProtocolIndexer {
         corpus.sections().forEach(section -> sectionsByFingerprint.put(fingerprint(embeddingModel, section), section));
     }
 
-    /** Until the index is complete, finding nothing does not mean that there is no protocol. */
+    /** Hasta que el índice esté completo, no encontrar nada no significa que no exista un protocolo. */
     boolean isComplete() {
         return complete;
     }
 
     @Scheduled(fixedDelayString = "${assistant.indexing.retry-interval}")
     Mono<Void> indexPending() {
-        // Spring calls this method once and subscribes to its result in every cycle.
+        // Spring llama a este método una sola vez y se suscribe a su resultado en cada ciclo.
         return Mono.defer(() -> complete ? Mono.empty() : indexMissingSections());
     }
 
@@ -70,7 +70,7 @@ class ProtocolIndexer {
                 .flatMap(embedding -> repository.save(section, fingerprint, embedding));
     }
 
-    /** Includes the model because embeddings from different models cannot be compared. */
+    /** Incluye el modelo, porque los embeddings de modelos distintos no se pueden comparar. */
     private static String fingerprint(String embeddingModel, ProtocolSection section) {
         var identity = String.join("\n", embeddingModel, section.protocol(), section.searchableText());
         try {

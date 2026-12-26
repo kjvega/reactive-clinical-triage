@@ -16,7 +16,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
-/** Answers like the Gemini HTTP API, so that tests also cover the real client and its configuration. */
+/** Responde como la API HTTP de Gemini, para que las pruebas cubran también el cliente real y su configuración. */
 class FakeGemini {
 
     private static final int DIMENSIONS = 768;
@@ -58,7 +58,7 @@ class FakeGemini {
         chatModels.clear();
     }
 
-    /** Gives these answers in order and then repeats the last one. */
+    /** Da estas respuestas en orden y después repite la última. */
     void answersWith(String... modelAnswers) {
         answers = List.of(modelAnswers);
     }
@@ -67,7 +67,7 @@ class FakeGemini {
         status = httpStatus;
     }
 
-    /** Only the models whose name contains this text fail, and only this many times. */
+    /** Solo fallan los modelos cuyo nombre contiene este texto, y solo este número de veces. */
     void failsWith(int httpStatus, String model, int times) {
         failingModel = model;
         remainingFailures.set(times);
@@ -78,7 +78,7 @@ class FakeGemini {
         delay = time;
     }
 
-    /** Models asked, in order, including the calls that failed. */
+    /** Modelos consultados, en orden, incluidas las llamadas que fallaron. */
     List<String> chatModels() {
         return chatModels;
     }
@@ -132,7 +132,7 @@ class FakeGemini {
         return Map.of("embeddings", embeddings);
     }
 
-    /** One axis per topic: texts about the same topic are identical and the rest have nothing in common. */
+    /** Un eje por tema: los textos del mismo tema son idénticos y los demás no tienen nada en común. */
     private static List<Integer> embeddingOf(String text) {
         var lowerCase = text.toLowerCase(Locale.ROOT);
         var topic = lowerCase.contains("sepsis") ? 0

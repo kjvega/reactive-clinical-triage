@@ -12,11 +12,11 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 /**
- * Publishes pending messages one by one and in limited batches. If Kafka is slow, messages wait in
- * PostgreSQL instead of piling up in memory.
+ * Publica los mensajes pendientes de uno en uno y en lotes limitados. Si Kafka va lento, los mensajes esperan en
+ * PostgreSQL en lugar de acumularse en memoria.
  *
- * <p>A message may be published twice if the process dies between sending and committing, so consumers
- * must discard duplicates.
+ * <p>Un mensaje puede publicarse dos veces si el proceso muere entre el envío y la confirmación, así que los
+ * consumidores deben descartar duplicados.
  */
 @Component
 class OutboxPublisher {
@@ -45,8 +45,8 @@ class OutboxPublisher {
     }
 
     /**
-     * {@code fixedDelay} waits for the previous cycle, so a process never runs two at once. Spring calls this
-     * method once and subscribes to its result in every cycle, so the state must be read on subscription.
+     * {@code fixedDelay} espera al ciclo anterior, así que un proceso nunca ejecuta dos a la vez. Spring llama a
+     * este método una sola vez y se suscribe a su resultado en cada ciclo; por eso el estado se lee al suscribirse.
      */
     @Scheduled(fixedDelayString = "${triage.outbox.interval}")
     Mono<Void> publishPending() {
@@ -58,7 +58,7 @@ class OutboxPublisher {
                 });
     }
 
-    /** Done here and not at startup so that the service can start while Kafka is unavailable. */
+    /** Se hace aquí y no al arrancar, para que el servicio pueda iniciar aunque Kafka no esté disponible. */
     private Mono<Void> prepareTopic() {
         if (topicReady) {
             return Mono.empty();
@@ -80,7 +80,7 @@ class OutboxPublisher {
                 .as(transaction::transactional);
     }
 
-    /** {@code send} may block while it looks for the broker, so it must not run on the event loop. */
+    /** {@code send} puede bloquear mientras busca el broker, así que no debe ejecutarse en el event loop. */
     private Mono<Void> send(PendingMessage message) {
         return Mono.fromFuture(() -> kafka.send(message.toKafka()))
                 .subscribeOn(Schedulers.boundedElastic())
@@ -88,7 +88,7 @@ class OutboxPublisher {
                 .then();
     }
 
-    /** Completes normally so that messages sent before the failure are committed. */
+    /** Termina con normalidad para que se confirmen los mensajes enviados antes del fallo. */
     private Mono<Void> keepAlreadyPublished(SendFailedException error) {
         log.warn("Kafka rejected an event; retrying in the next cycle", error);
         return Mono.empty();

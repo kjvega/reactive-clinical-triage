@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-/** Active patients per level, kept in Redis from triage events. */
+/** Pacientes activos por nivel, guardados en Redis a partir de los eventos de triaje. */
 @Component
 class EmergencyView {
 
@@ -22,13 +22,13 @@ class EmergencyView {
     private static final String ACTIVE_KEY = "emergency:active";
     private static final String PARTITION_KEY = "emergency:partition:";
 
-    /** Discharged patients are remembered for a while so that a late duplicate does not bring them back. */
+    /** Los pacientes dados de alta se recuerdan un tiempo, para que un duplicado tardío no los reactive. */
     private static final Duration DISCHARGED_MEMORY = Duration.ofDays(7);
 
     private final ReactiveStringRedisTemplate redis;
     private final RedisScript<Long> applyEvent;
 
-    /** Reads the script once: a {@code RedisScript} made from a resource reads its file on every call. */
+    /** Lee el script una sola vez: un {@code RedisScript} creado desde un recurso lee su archivo en cada llamada. */
     EmergencyView(
             ReactiveStringRedisTemplate redis,
             @Value("classpath:scripts/apply-patient-event.lua") Resource script) throws IOException {
@@ -36,23 +36,23 @@ class EmergencyView {
         this.applyEvent = RedisScript.of(script.getContentAsString(StandardCharsets.UTF_8), Long.class);
     }
 
-    /** Runs as one atomic script. Events that are not newer than the last one applied are ignored. */
+    /** Se ejecuta como un script atómico. Ignora los eventos que no son más nuevos que el último aplicado. */
     Mono<Void> apply(PatientEvent event, int partition) {
-        var keys = List.of(PATIENT_KEY + event.pacienteId(), ACTIVE_KEY, PARTITION_KEY + partition);
+        var keys = List.of(PATIENT_KEY + event.patientId(), ACTIVE_KEY, PARTITION_KEY + partition);
         var arguments = List.of(
-                String.valueOf(event.versionPaciente()),
-                event.nivel().name(),
+                String.valueOf(event.patientVersion()),
+                event.level().name(),
                 event.isActive() ? "1" : "0",
                 String.valueOf(DISCHARGED_MEMORY.toSeconds()));
         return redis.execute(applyEvent, keys, arguments).then();
     }
 
-    /** False when Redis has no data from the partition, for example after losing its storage. */
+    /** Es falso si Redis no tiene datos de la partición, por ejemplo tras perder su almacenamiento. */
     Mono<Boolean> hasDataFrom(int partition) {
         return redis.hasKey(PARTITION_KEY + partition);
     }
 
-    /** The Redis client blocks while it opens a connection, so this must not run on the event loop. */
+    /** El cliente de Redis bloquea mientras abre una conexión, así que esto no debe ejecutarse en el event loop. */
     Mono<Map<TriageLevel, Long>> activePatients() {
         return redis.<String, String>opsForHash().entries(ACTIVE_KEY)
                 .collectMap(Map.Entry::getKey, Map.Entry::getValue)

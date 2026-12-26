@@ -2,7 +2,7 @@ package com.vidacruz.assistant.protocols;
 
 import java.util.List;
 
-/** An answer without sources means that no protocol covers the question. */
+/** Una respuesta sin fuentes significa que ningún protocolo cubre la pregunta. */
 record ProtocolAnswer(String text, List<ProtocolSection> sources) {
 
     static final ProtocolAnswer NO_PROTOCOL =

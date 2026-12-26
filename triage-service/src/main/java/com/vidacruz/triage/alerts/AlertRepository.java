@@ -17,7 +17,7 @@ class AlertRepository {
         this.database = database;
     }
 
-    /** Ignores repeated events, so that the medical team is alerted once per patient. */
+    /** Ignora los eventos repetidos, para alertar al equipo médico una sola vez por paciente. */
     Mono<Void> createIfAbsent(UUID patientId, String level, Instant escalatedAt) {
         return database.sql("""
                         INSERT INTO alerts (patient_id, level, escalated_at)
@@ -31,8 +31,8 @@ class AlertRepository {
     }
 
     /**
-     * Takes due alerts and schedules their next attempt before sending them. If the process dies while
-     * sending, the alert is retried, and no other replica takes it in the meantime.
+     * Toma las alertas pendientes y programa su siguiente intento antes de enviarlas. Si el proceso muere durante
+     * el envío, la alerta se reintenta, y mientras tanto ninguna otra réplica la toma.
      */
     Mono<List<Alert>> claimDue(int limit) {
         return database.sql("""

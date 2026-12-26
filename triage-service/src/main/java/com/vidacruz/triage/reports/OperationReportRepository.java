@@ -10,8 +10,8 @@ import reactor.core.publisher.Flux;
 class OperationReportRepository {
 
     /**
-     * Patients belong to the hour in which they registered. The wait ends at the first entry into
-     * consultation, taken from the audit because the patient only keeps the current status.
+     * Cada paciente cuenta en la hora en que se registró. La espera termina con la primera entrada a consulta,
+     * tomada de la auditoría porque el paciente solo conserva su estado actual.
      */
     private static final String HOURLY_OPERATION = """
             WITH registered AS (
@@ -54,7 +54,7 @@ class OperationReportRepository {
         this.database = database;
     }
 
-    /** Includes {@code from} and excludes {@code to}. Hours without patients are left out. */
+    /** Incluye {@code from} y excluye {@code to}. Las horas sin pacientes no aparecen. */
     Flux<HourlyOperation> hourlyOperation(Instant from, Instant to) {
         return database.sql(HOURLY_OPERATION)
                 .bind("from", from)

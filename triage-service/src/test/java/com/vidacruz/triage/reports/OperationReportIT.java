@@ -141,7 +141,7 @@ class OperationReportIT {
         return id;
     }
 
-    /** The audit cannot be modified, so the entry is added with the desired time. */
+    /** La auditoría no se puede modificar, así que la entrada se añade con la hora deseada. */
     private void enterConsultation(UUID id, String time) {
         database.sql("""
                 INSERT INTO clinical_audit (event_id, patient_id, event_type, previous_status, new_status, occurred_at)

@@ -1,6 +1,6 @@
 package com.vidacruz.assistant.protocols;
 
-/** The language model answered, but its answer cannot be traced back to the protocols. */
+/** El modelo de lenguaje respondió, pero su respuesta no se puede comprobar con los protocolos. */
 public class UnverifiableAnswerException extends RuntimeException {
 
     UnverifiableAnswerException(String reason) {

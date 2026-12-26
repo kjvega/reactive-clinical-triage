@@ -1,4 +1,4 @@
-# Addresses without a server: integration tests replace them with their containers.
+# Direcciones sin servidor: las pruebas de integración las sustituyen por sus contenedores.
 REDIS_HOST: localhost
 REDIS_PORT: 1
 DB_HOST: localhost

@@ -1,4 +1,4 @@
-# Addresses without a server: integration tests replace them with their containers.
+# Direcciones sin servidor: las pruebas de integración las sustituyen por sus contenedores.
 DB_HOST: localhost
 DB_PORT: 1
 DB_NAME: test
@@ -14,5 +14,5 @@ spring:
 
 triage:
   scheduling:
-    # Each test decides when to run the tasks.
+    # Cada prueba decide cuándo ejecutar las tareas.
     enabled: false

@@ -14,8 +14,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Accepts an answer only if every claim quotes a retrieved section literally and all its figures appear in
- * that quote. It cannot detect a claim that misinterprets a correct quote, so each one shows its section.
+ * Acepta una respuesta solo si cada afirmación cita literalmente una sección encontrada y todas sus cifras aparecen
+ * en esa cita. No puede detectar una afirmación que interprete mal una cita correcta; por eso cada una muestra su
+ * sección.
  */
 @Component
 class AnswerVerifier {
@@ -28,7 +29,7 @@ class AnswerVerifier {
                   "text": {"type": "STRING"}, "source": {"type": "STRING"}, "quote": {"type": "STRING"}}}}}}
             """;
 
-    /** A shorter quote, such as a single article, would match almost any section. */
+    /** Una cita más corta, como un solo artículo, coincidiría con casi cualquier sección. */
     private static final int MIN_QUOTE_LENGTH = 10;
 
     private static final Pattern FIGURE = Pattern.compile("\\d+(?:[.,]\\d+)?");

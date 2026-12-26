@@ -316,7 +316,10 @@ class ProtocolAssistantIT {
         return body;
     }
 
-    /** Asks once to see which label the server gives to the section, because equal similarities have no fixed order. */
+    /**
+     * Pregunta una vez para ver qué etiqueta da el servidor a la sección, porque las similitudes iguales no tienen
+     * un orden fijo.
+     */
     private String labelOf(String section, String question) {
         GEMINI.answersWith("{\"supported\": false, \"claims\": []}");
         ask(question).expectStatus().isOk();

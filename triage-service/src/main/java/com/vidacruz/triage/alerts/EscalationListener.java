@@ -1,5 +1,6 @@
 package com.vidacruz.triage.alerts;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
@@ -25,23 +26,27 @@ class EscalationListener {
     }
 
     /**
-     * Blocks the Kafka consumer thread, never the event loop. This way the offset is committed only after
-     * the alert is stored, and no more messages are read than can be stored.
+     * Bloquea el hilo del consumidor de Kafka, nunca el event loop. Así el offset se confirma solo después de
+     * guardar la alerta, y no se leen más mensajes de los que se pueden guardar.
      */
     @KafkaListener(topics = "triaje.eventos", groupId = "triage-alerts")
     void onEvent(String message) throws JsonProcessingException {
         var event = json.readValue(message, EscalationEvent.class);
         if (event.isEscalation()) {
-            log.info("Creating an alert for patient {}", event.pacienteId());
-            alerts.createIfAbsent(event.pacienteId(), event.nivel(), event.ocurridoEn()).block(DATABASE_TIMEOUT);
+            log.info("Creating an alert for patient {}", event.patientId());
+            alerts.createIfAbsent(event.patientId(), event.level(), event.occurredAt()).block(DATABASE_TIMEOUT);
         }
     }
 
-    /** Fields of the public event that this module needs; the rest are ignored. */
-    record EscalationEvent(String tipo, UUID pacienteId, String nivel, Instant ocurridoEn) {
+    /** Campos del evento público que necesita este módulo; los demás se ignoran. */
+    record EscalationEvent(
+            @JsonProperty("tipo") String type,
+            @JsonProperty("pacienteId") UUID patientId,
+            @JsonProperty("nivel") String level,
+            @JsonProperty("ocurridoEn") Instant occurredAt) {
 
         boolean isEscalation() {
-            return "paciente_escalado".equals(tipo);
+            return "paciente_escalado".equals(type);
         }
     }
 }

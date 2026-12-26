@@ -1,5 +1,6 @@
 package com.vidacruz.triage.infrastructure.web;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vidacruz.triage.domain.Patient;
 import com.vidacruz.triage.domain.PatientStatus;
 import com.vidacruz.triage.domain.TriageLevel;
@@ -8,28 +9,27 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Component names are the public JSON contract, which is in Spanish. */
 record PatientResponse(
         UUID id,
-        String nombreCompleto,
-        int edad,
-        VitalSignsResponse signosVitales,
-        String quejaPrincipal,
-        TriageLevel nivel,
-        PatientStatus estado,
-        boolean escalado,
-        Instant fechaRegistro,
-        Instant slaVenceEn,
-        Instant estadoDesde,
-        long segundosEnEstado) {
+        @JsonProperty("nombreCompleto") String fullName,
+        @JsonProperty("edad") int age,
+        @JsonProperty("signosVitales") VitalSignsResponse vitalSigns,
+        @JsonProperty("quejaPrincipal") String chiefComplaint,
+        @JsonProperty("nivel") TriageLevel level,
+        @JsonProperty("estado") PatientStatus status,
+        @JsonProperty("escalado") boolean escalated,
+        @JsonProperty("fechaRegistro") Instant registeredAt,
+        @JsonProperty("slaVenceEn") Instant slaDueAt,
+        @JsonProperty("estadoDesde") Instant statusSince,
+        @JsonProperty("segundosEnEstado") long secondsInStatus) {
 
     record VitalSignsResponse(
-            int frecuenciaCardiaca,
-            int presionSistolica,
-            int presionDiastolica,
+            @JsonProperty("frecuenciaCardiaca") int heartRate,
+            @JsonProperty("presionSistolica") int systolicPressure,
+            @JsonProperty("presionDiastolica") int diastolicPressure,
             int spo2,
-            BigDecimal temperatura,
-            int dolor,
+            @JsonProperty("temperatura") BigDecimal temperature,
+            @JsonProperty("dolor") int pain,
             int gcs) {
 
         static VitalSignsResponse from(VitalSigns vitalSigns) {
