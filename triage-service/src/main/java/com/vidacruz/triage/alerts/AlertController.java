@@ -1,5 +1,6 @@
 package com.vidacruz.triage.alerts;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,7 @@ class AlertController {
         this.alerts = alerts;
     }
 
+    @Operation(summary = "Ver las últimas alertas de pacientes escalados")
     @GetMapping("/triage/alertas")
     Flux<AlertResponse> latest() {
         return alerts.latest(MAX_RESULTS).map(AlertResponse::from);

@@ -1,5 +1,6 @@
 package com.vidacruz.assistant.emergency;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +15,7 @@ class EmergencyController {
         this.view = view;
     }
 
+    @Operation(summary = "Ver los pacientes activos por nivel de triaje")
     @GetMapping("/asistente/estado-urgencias")
     Mono<EmergencyStatusResponse> status() {
         return view.activePatients().map(EmergencyStatusResponse::from);

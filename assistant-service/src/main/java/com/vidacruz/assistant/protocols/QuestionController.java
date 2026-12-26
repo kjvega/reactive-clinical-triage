@@ -1,5 +1,7 @@
 package com.vidacruz.assistant.protocols;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,6 +21,9 @@ class QuestionController {
         this.assistant = assistant;
     }
 
+    @Operation(
+            summary = "Preguntar sobre los protocolos clínicos",
+            description = "No incluyas datos de pacientes: la pregunta se envía a Gemini.")
     @PostMapping("/asistente/consulta")
     Mono<AnswerResponse> ask(@Valid @RequestBody QuestionRequest request) {
         return assistant.answer(request.pregunta()).map(AnswerResponse::from);
@@ -27,6 +32,7 @@ class QuestionController {
     record QuestionRequest(
             @NotBlank(message = "es obligatoria")
             @Size(max = 500, message = "debe tener como máximo 500 caracteres")
+            @Schema(example = "¿Cuándo se administra el primer antibiótico en sepsis?")
             String pregunta) {
     }
 

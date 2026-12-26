@@ -1,6 +1,8 @@
 package com.vidacruz.triage.reports;
 
 import com.vidacruz.triage.domain.TriageLevel;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.EnumMap;
@@ -21,8 +23,12 @@ class ReportController {
         this.reports = reports;
     }
 
+    @Operation(summary = "Reporte de operación por hora")
     @GetMapping("/triage/reportes/operacion")
-    Mono<OperationReportResponse> operation(@RequestParam("desde") String from, @RequestParam("hasta") String to) {
+    Mono<OperationReportResponse> operation(
+            @Parameter(example = "2026-12-24") @RequestParam("desde") String from,
+            @Parameter(example = "2026-12-24", description = "Si no lleva hora, incluye ese día completo")
+            @RequestParam("hasta") String to) {
         var range = ReportRange.parse(from, to);
         return reports.hourlyOperation(range.from(), range.to())
                 .map(HourResponse::from)

@@ -1,6 +1,9 @@
 spring:
   application:
     name: triage-service
+  web:
+    locale: es
+    locale-resolver: fixed
   autoconfigure:
     # Creates a user with a generated password, but the only credential here is the API key.
     exclude: org.springframework.boot.autoconfigure.security.reactive.ReactiveUserDetailsServiceAutoConfiguration
@@ -74,6 +77,18 @@ triage:
     URGENTE_2: ${SLA_URGENTE_2:30m}
     NO_URGENTE: ${SLA_NO_URGENTE:60m}
     NO_URGENTE_2: ${SLA_NO_URGENTE_2:120m}
+
+springdoc:
+  # Generates the documentation at startup, because doing it blocks. It is cached for each language.
+  pre-loading-enabled: true
+  pre-loading-locales: es
+  # Under the service path, so that the gateway also exposes them.
+  api-docs:
+    path: /triage/docs/openapi
+  swagger-ui:
+    path: /triage/docs
+    persist-authorization: true
+    default-models-expand-depth: -1
 
 management:
   endpoint:

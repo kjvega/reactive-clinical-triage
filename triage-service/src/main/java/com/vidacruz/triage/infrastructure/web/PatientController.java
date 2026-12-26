@@ -2,6 +2,7 @@ package com.vidacruz.triage.infrastructure.web;
 
 import com.vidacruz.triage.application.PatientService;
 import com.vidacruz.triage.infrastructure.observability.TriageMetrics;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.util.UUID;
@@ -30,6 +31,7 @@ class PatientController {
         this.clock = clock;
     }
 
+    @Operation(summary = "Registrar y clasificar a un paciente")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Mono<PatientRegistrationResponse> register(@Valid @RequestBody PatientRegistrationRequest request) {
@@ -38,11 +40,15 @@ class PatientController {
                 .map(PatientRegistrationResponse::from);
     }
 
+    @Operation(summary = "Consultar un paciente")
     @GetMapping("/{id}")
     Mono<PatientResponse> find(@PathVariable UUID id) {
         return patients.find(id).map(patient -> PatientResponse.from(patient, clock.instant()));
     }
 
+    @Operation(
+            summary = "Cambiar el estado de un paciente",
+            description = "REGISTRADO → EN_CONSULTA → ALTA, o REGISTRADO → ALTA. Cualquier otro cambio devuelve 409.")
     @PatchMapping("/{id}/estado")
     Mono<PatientResponse> changeStatus(
             @PathVariable UUID id, @Valid @RequestBody StatusChangeRequest request) {

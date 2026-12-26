@@ -42,6 +42,7 @@ class SecurityConfig {
                 .logout(ServerHttpSecurity.LogoutSpec::disable)
                 .authorizeExchange(routes -> routes
                         .pathMatchers("/actuator/health/**").permitAll()
+                        .pathMatchers("/asistente/docs/**", "/asistente/swagger-ui/**").permitAll()
                         .anyExchange().authenticated())
                 .addFilterAt(apiKeyFilter(apiKey, unauthorized), SecurityWebFiltersOrder.AUTHENTICATION)
                 .exceptionHandling(violations -> violations.authenticationEntryPoint(unauthorized))

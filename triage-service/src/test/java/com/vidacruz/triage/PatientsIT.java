@@ -62,6 +62,28 @@ class PatientsIT {
     }
 
     @Test
+    void publishesItsDocumentationWithoutApiKey() {
+        var anonymous = client.mutate()
+                .defaultHeaders(headers -> headers.remove("X-API-Key"))
+                .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(4 * 1024 * 1024))
+                .build();
+        anonymous.get().uri("/triage/docs").exchange()
+                .expectStatus().isFound()
+                .expectHeader().location("/triage/swagger-ui/index.html");
+        anonymous.get().uri("/triage/swagger-ui/index.html").exchange()
+                .expectStatus().isOk()
+                .expectBody().consumeWith(file -> assertThat(file.getResponseBody()).isNotEmpty());
+        anonymous.get().uri("/triage/swagger-ui/swagger-ui-bundle.js").exchange()
+                .expectStatus().isOk()
+                .expectBody().consumeWith(file -> assertThat(file.getResponseBody()).isNotEmpty());
+        anonymous.get().uri("/triage/docs/openapi").exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.paths['/triage/pacientes'].post").exists()
+                .jsonPath("$.components.securitySchemes.apiKey.name").isEqualTo("X-API-Key");
+    }
+
+    @Test
     void isReadyWhenPostgresResponds() {
         client.get().uri("/actuator/health/readiness").exchange()
                 .expectStatus().isOk()
