@@ -36,14 +36,34 @@ docker compose up --build -d --wait
 | Triage | http://localhost:8081/actuator/health/readiness |
 | Asistente | http://localhost:8082/actuator/health/readiness |
 
-PostgreSQL, Kafka y Redis no publican puertos, para no chocar con otros proyectos. Las credenciales
-por defecto solo sirven en local; para cambiarlas, copia `.env.example` como `.env`.
+Las credenciales por defecto solo sirven en local; para cambiarlas, copia `.env.example` como `.env`. Los
+puertos publicados solo aceptan conexiones desde el mismo equipo. Kafka y Redis no publican ninguno.
 
 `docker compose down` detiene todo y conserva los datos.
 
+## Probar desde el navegador
+
+| Servicio | Local | Azure |
+|---|---|---|
+| Triage | <http://localhost:8081/triage/docs> | <https://vidacruzleagrmx6kqjk6.westus2.cloudapp.azure.com/triage/docs> |
+| Asistente | <http://localhost:8082/asistente/docs> | <https://vidacruzleagrmx6kqjk6.westus2.cloudapp.azure.com/asistente/docs> |
+
+Swagger UI muestra cada operación con un ejemplo. Pulsa **Authorize**, escribe la API key del servicio y usa
+**Try it out**. La documentación es pública; las operaciones exigen la clave.
+
+## Ver la base de datos
+
+Con cualquier cliente de PostgreSQL, conéctate a `localhost`, puerto `15432` (`POSTGRES_PORT`), base de
+datos `triage`, usuario `triage` y contraseña `local-development-only`. Los protocolos están en la base de
+datos `assistant`, con el usuario `assistant` y la misma contraseña. También desde la terminal:
+
+```bash
+docker compose exec postgres psql -U triage -d triage
+```
+
 ## Autenticación
 
-Todas las rutas, salvo las de salud, exigen la cabecera `X-API-Key`. Cada servicio tiene su propia clave,
+Todas las rutas, salvo las de salud y la documentación, exigen la cabecera `X-API-Key`. Cada servicio tiene su propia clave,
 de al menos 16 caracteres: `TRIAGE_API_KEY` y `ASSISTANT_API_KEY`. En local, por defecto ambas son
 `local-development-only`.
 
@@ -141,7 +161,7 @@ las citas sean literales antes de responder.
 | Situación | Respuesta |
 |---|---|
 | Ningún protocolo cubre la pregunta | `200`, aviso fijo y `fuentes` vacío |
-| Gemini no está disponible | `503` con `codigo` `LLM_NO_DISPONIBLE` |
+| Gemini no está disponible, tampoco con el modelo de respaldo | `503` con `codigo` `LLM_NO_DISPONIBLE` |
 | La respuesta no se puede verificar | `503` con `codigo` `RESPUESTA_NO_VERIFICABLE` |
 
 **No incluyas datos de pacientes en las preguntas:** se envían a Google, que en el nivel gratuito puede
@@ -225,10 +245,21 @@ contrato (`*Request`, `*Response` y `EventMessage`) conservan los nombres en esp
 ## Tecnologías
 
 Java 21, Spring Boot 3.5, WebFlux, R2DBC, PostgreSQL con pgvector, Redis, Kafka, Spring AI, Gemini,
-Resilience4j, Micrometer, Testcontainers y Docker.
+Resilience4j, Micrometer, OpenAPI, Testcontainers y Docker.
 
 El soporte abierto de Spring Boot 3.5 terminó el 30 de junio de 2026. El
 [ADR-0006](docs/adr/0006-mantener-spring-boot-3.md) explica qué se actualizó por separado y qué riesgo queda.
+
+## Supuestos
+
+- **Trámites administrativos:** la queja debe coincidir por completo con la lista, sin importar tildes ni
+  mayúsculas. Buscar solo la palabra bajaría la prioridad de quejas como «reacción a la vacunación».
+- **Escalado es una marca, no un estado:** el paciente sigue en `REGISTRADO` y puede entrar a consulta.
+- **El nivel no cambia:** se asigna al registrar al paciente. Una reevaluación sería otro registro.
+- **Repetir el estado actual es un error `409`**, no una operación sin efecto.
+- **Horas en UTC,** también en el reporte.
+- **Un solo tipo de cliente:** no hay roles, así que cualquier cliente con la clave puede usar todas las
+  operaciones de su servicio.
 
 ## Decisiones
 
